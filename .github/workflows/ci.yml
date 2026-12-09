@@ -1,0 +1,29 @@
+name: CI
+# Runs on every pull request and every push. Nothing here touches Cloudflare or your data.
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: public/index.html matches app/index.html
+        run: npm run build:check
+      - name: Tests
+        run: npm test
+      - name: Wrangler can bundle production and staging
+        run: |
+          npx wrangler deploy --dry-run --env ""
+          npx wrangler deploy --dry-run --env staging

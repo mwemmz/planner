@@ -1,0 +1,44 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "grand-scheme",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-09",
+  "compatibility_flags": ["nodejs_compat"],
+  // The app itself (HTML, manifest, service worker, icons). /api/* goes to the Worker first.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // D1 (SQLite) keeps your goals so phone and laptop stay in sync.
+  // Run `npx wrangler d1 create grand-scheme` and paste the database_id it prints below.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "grand-scheme", "database_id": "PASTE-YOUR-DATABASE-ID-HERE", "migrations_dir": "migrations" }
+  ],
+  "vars": {
+    "CLAUDE_MODEL": "claude-opus-5-5",
+    // Reminders: run `node scripts/vapid.mjs` once and follow its three steps (public key, private secret, your site address).
+    "VAPID_PUBLIC": "PASTE-FROM-vapid.mjs",
+    "VAPID_SUBJECT": "https://grand-scheme.YOURNAME.workers.dev"
+  },
+  // Wakes the Worker every 15 minutes (free). It sends your reminder when the time you chose arrives.
+  "triggers": { "crons": ["*/15 * * * *"] },
+  // Secrets (never in this file): `npx wrangler secret put ANTHROPIC_API_KEY` and `npx wrangler secret put APP_PASSCODE`
+  "observability": { "enabled": true, "head_sampling_rate": 1, "traces": { "enabled": true } },
+
+  // A separate copy for trying changes before they reach your real data.
+  // Run `npx wrangler d1 create grand-scheme-staging`, paste its id below, then set its secrets with --env staging.
+  "env": {
+    "staging": {
+      "name": "grand-scheme-staging",
+      "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "grand-scheme-staging", "database_id": "PASTE-YOUR-STAGING-DATABASE-ID-HERE", "migrations_dir": "migrations" }
+      ],
+      "vars": { "CLAUDE_MODEL": "claude-sonnet-5-5", "VAPID_PUBLIC": "PASTE-FROM-vapid.mjs", "VAPID_SUBJECT": "https://grand-scheme-staging.YOURNAME.workers.dev" },
+      "triggers": { "crons": [] },
+      "observability": { "enabled": true, "head_sampling_rate": 1, "traces": { "enabled": true } }
+    }
+  }
+}

@@ -1,0 +1,71 @@
+name: Deploy
+# Merging to main: check, deploy to staging, smoke-test it, then deploy to production and smoke-test that.
+# Needs these GitHub secrets/variables (see DEVOPS.md):
+#   secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, APP_PASSCODE_STAGING (optional)
+#   variables: STAGING_URL, PRODUCTION_URL
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build:check
+      - run: npm test
+
+  staging:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run db:init:staging
+      - run: npx wrangler deploy --env staging
+      - name: Smoke test staging
+        run: node scripts/smoke.mjs "${{ vars.STAGING_URL }}"
+
+  production:
+    needs: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production   # add yourself as a required reviewer in GitHub to approve each release
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Back up your goals before changing anything
+        run: node scripts/backup.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pre-deploy-backup
+          path: backups/
+          retention-days: 14
+      - run: npm run db:init
+      - run: npx wrangler deploy --env ""
+      - name: Smoke test production
+        run: node scripts/smoke.mjs "${{ vars.PRODUCTION_URL }}"

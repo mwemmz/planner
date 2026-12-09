@@ -1,0 +1,29 @@
+name: Weekly backup
+# Saves a copy of your goals every Sunday. Download it from the run's "Artifacts" section (kept 30 days).
+# The file holds your goals, so only people with access to this repository can get it. Keep the repository private.
+on:
+  schedule:
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node scripts/backup.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: goals-backup
+          path: backups/
+          retention-days: 30

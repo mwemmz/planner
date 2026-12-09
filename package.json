@@ -1,0 +1,26 @@
+{
+  "name": "grand-scheme",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:check": "node scripts/build.mjs --check",
+    "test": "node --test test/*.test.mjs",
+    "check": "npm run build:check && npm test && wrangler deploy --dry-run --env \"\"",
+    "dev": "npm run build && wrangler dev",
+    "deploy": "npm run build && wrangler deploy --env \"\"",
+    "deploy:staging": "npm run build && wrangler deploy --env staging",
+    "db:init": "wrangler d1 migrations apply grand-scheme --remote",
+    "db:init:staging": "wrangler d1 migrations apply grand-scheme-staging --remote --env staging",
+    "db:init:local": "wrangler d1 migrations apply grand-scheme --local",
+    "db:backup": "node scripts/backup.mjs",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.18.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.172.1"
+  }
+}
