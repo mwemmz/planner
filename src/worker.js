@@ -1,31 +1,23 @@
 // Grand Scheme: API for the planner PWA.
+// /api/auth/*  sign up, log in, log out, change password
 // /api/docs   your goals, stored in D1 so every device sees the same plan
 // /api/ai     asks Claude; the Anthropic key stays here as a secret and never reaches the browser
 import Anthropic from "@anthropic-ai/sdk";
+import { authenticate, signup, login, logout, changePassword, purgeExpired } from "./auth.js";
 import { buildDigest, loadGoals, runReminders, sendPush, localParts } from "./reminders.js";
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
-async function sha256(text) {
-  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-}
-
-// Constant-time passcode check (hash both sides so lengths match).
-async function authorized(request, env) {
-  if (!env.APP_PASSCODE) return false;
-  const header = request.headers.get("authorization") || "";
-  const given = header.startsWith("Bearer ") ? header.slice(7) : "";
-  const [a, b] = await Promise.all([sha256(given), sha256(env.APP_PASSCODE)]);
-  return crypto.subtle.timingSafeEqual(a, b);
-}
+const reply = (r) => json(r.body, r.status);
+const readJson = async (request) => { try { const b = await request.json(); return b && typeof b === "object" ? b : {}; } catch { return {}; } };
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_DOC = 512 * 1024;
 
-async function docs(request, env, id) {
+async function docs(request, env, uid, id) {
   if (request.method === "GET" && !id) {
-    const { results } = await env.DB.prepare("SELECT id, data, updated_at FROM docs ORDER BY updated_at").all();
+    const { results } = await env.DB.prepare("SELECT id, data, updated_at FROM docs WHERE user_id = ?1 ORDER BY updated_at").bind(uid).all();
     return json({ docs: results.map((r) => ({ id: r.id, data: JSON.parse(r.data), updated_at: r.updated_at })) });
   }
   if (!id || !ID.test(id)) return json({ error: "bad id" }, 400);
@@ -34,12 +26,12 @@ async function docs(request, env, id) {
     if (body.length > MAX_DOC) return json({ error: "too large" }, 413);
     try { JSON.parse(body); } catch { return json({ error: "not JSON" }, 400); }
     await env.DB.prepare(
-      "INSERT INTO docs (id, data, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at"
-    ).bind(id, body, Date.now()).run();
+      "INSERT INTO docs (user_id, id, data, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(user_id, id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at"
+    ).bind(uid, id, body, Date.now()).run();
     return json({ ok: true });
   }
   if (request.method === "DELETE") {
-    await env.DB.prepare("DELETE FROM docs WHERE id = ?1").bind(id).run();
+    await env.DB.prepare("DELETE FROM docs WHERE user_id = ?1 AND id = ?2").bind(uid, id).run();
     return json({ ok: true });
   }
   return json({ error: "method not allowed" }, 405);
@@ -51,19 +43,19 @@ const validTz = (tz) => { try { new Intl.DateTimeFormat("en", { timeZone: tz });
 // /api/push        GET  current reminder settings   PUT  save the phone's push address and times   DELETE  turn off
 // /api/push/test   POST send a notification right now
 // /api/digest      GET  the words for the notification (the phone asks for this when a push arrives)
-async function push(request, env, sub) {
+async function push(request, env, uid, sub) {
   if (sub === "test" && request.method === "POST") {
-    const row = await env.DB.prepare("SELECT * FROM push WHERE id = 'main'").first();
+    const row = await env.DB.prepare("SELECT * FROM push WHERE user_id = ?1").bind(uid).first();
     if (!row) return json({ error: "no_subscription" }, 404);
     const r = await sendPush(env, row.endpoint);
-    if (r.gone) await env.DB.prepare("DELETE FROM push WHERE id = 'main'").run();
+    if (r.gone) await env.DB.prepare("DELETE FROM push WHERE user_id = ?1").bind(uid).run();
     return json({ ok: r.ok, status: r.status, reason: r.reason || (r.gone ? "expired" : undefined) }, r.ok ? 200 : 502);
   }
   if (request.method === "GET") {
-    const row = await env.DB.prepare("SELECT enabled, tz, morning, evening FROM push WHERE id = 'main'").first();
+    const row = await env.DB.prepare("SELECT enabled, tz, morning, evening FROM push WHERE user_id = ?1").bind(uid).first();
     return json({ configured: !!(env.VAPID_PRIVATE_JWK && env.VAPID_PUBLIC && env.VAPID_SUBJECT), publicKey: env.VAPID_PUBLIC || null, settings: row ? { ...row, enabled: !!row.enabled } : null });
   }
-  if (request.method === "DELETE") { await env.DB.prepare("DELETE FROM push WHERE id = 'main'").run(); return json({ ok: true }); }
+  if (request.method === "DELETE") { await env.DB.prepare("DELETE FROM push WHERE user_id = ?1").bind(uid).run(); return json({ ok: true }); }
   if (request.method === "PUT") {
     const b = await request.json();
     let ep;
@@ -73,17 +65,17 @@ async function push(request, env, sub) {
     const morning = HM.test(b.morning) ? b.morning : "07:00";
     const evening = b.evening && HM.test(b.evening) ? b.evening : null;
     await env.DB.prepare(
-      "INSERT INTO push (id, endpoint, enabled, tz, morning, evening) VALUES ('main', ?1, ?2, ?3, ?4, ?5) " +
-      "ON CONFLICT(id) DO UPDATE SET endpoint = excluded.endpoint, enabled = excluded.enabled, tz = excluded.tz, morning = excluded.morning, evening = excluded.evening"
-    ).bind(b.endpoint, b.enabled === false ? 0 : 1, tz, morning, evening).run();
+      "INSERT INTO push (user_id, endpoint, enabled, tz, morning, evening) VALUES (?1, ?2, ?3, ?4, ?5, ?6) " +
+      "ON CONFLICT(user_id) DO UPDATE SET endpoint = excluded.endpoint, enabled = excluded.enabled, tz = excluded.tz, morning = excluded.morning, evening = excluded.evening"
+    ).bind(uid, b.endpoint, b.enabled === false ? 0 : 1, tz, morning, evening).run();
     return json({ ok: true });
   }
   return json({ error: "method not allowed" }, 405);
 }
 
-async function digest(env) {
-  const row = await env.DB.prepare("SELECT tz FROM push WHERE id = 'main'").first();
-  return json(buildDigest(await loadGoals(env), new Date(), (row && row.tz) || "Africa/Lusaka"));
+async function digest(env, uid) {
+  const row = await env.DB.prepare("SELECT tz FROM push WHERE user_id = ?1").bind(uid).first();
+  return json(buildDigest(await loadGoals(env, uid), new Date(), (row && row.tz) || "Africa/Lusaka"));
 }
 
 async function ai(request, env) {
@@ -121,15 +113,23 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
-    if (url.pathname === "/api/ping") return json({ ok: true, ai: !!env.ANTHROPIC_API_KEY, db: !!env.DB });
-    if (!(await authorized(request, env))) return json({ error: "wrong passcode" }, 401);
+    if (url.pathname === "/api/ping") return json({ ok: true, ai: !!env.ANTHROPIC_API_KEY, db: !!env.DB, accounts: true });
     try {
+      // Sign up and log in need no token; everything after this line needs a logged-in account.
+      if (url.pathname === "/api/auth/signup" && request.method === "POST") return reply(await signup(await readJson(request), env));
+      if (url.pathname === "/api/auth/login" && request.method === "POST") return reply(await login(await readJson(request), env));
+      const auth = await authenticate(request, env);
+      if (!auth) return json({ error: "not_logged_in", message: "Please sign in." }, 401);
+      if (url.pathname === "/api/auth/me" && request.method === "GET") return json({ user: auth.user });
+      if (url.pathname === "/api/auth/logout" && request.method === "POST") return reply(await logout(auth, env));
+      if (url.pathname === "/api/auth/password" && request.method === "POST") return reply(await changePassword(auth, await readJson(request), env));
+      const uid = auth.user.id;
       if (url.pathname === "/api/ai") return await ai(request, env);
-      if (url.pathname === "/api/digest" && request.method === "GET") return await digest(env);
+      if (url.pathname === "/api/digest" && request.method === "GET") return await digest(env, uid);
       const pm = url.pathname.match(/^\/api\/push(?:\/(test))?$/);
-      if (pm) return await push(request, env, pm[1]);
+      if (pm) return await push(request, env, uid, pm[1]);
       const m = url.pathname.match(/^\/api\/docs(?:\/([^/]+))?$/);
-      if (m) return await docs(request, env, m[1] && decodeURIComponent(m[1]));
+      if (m) return await docs(request, env, uid, m[1] && decodeURIComponent(m[1]));
       return json({ error: "not found" }, 404);
     } catch (err) {
       console.error(JSON.stringify({ event: "error", path: url.pathname, message: String(err && err.message) }));
@@ -138,6 +138,7 @@ export default {
   },
   // Runs on the timer in wrangler.jsonc ("triggers"), whether or not the app is open.
   async scheduled(controller, env, ctx) {
+    ctx.waitUntil(purgeExpired(env).catch(() => {}));
     ctx.waitUntil(runReminders(env).catch((err) => console.error(JSON.stringify({ event: "reminder_error", message: String(err && err.message) }))));
   },
 };

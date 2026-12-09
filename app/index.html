@@ -303,12 +303,52 @@ function push(id){timers[id]=null;const g=goals.find(x=>x.id===id);
  chain[id]=(chain[id]||Promise.resolve()).then(()=>g?col.doc(id).set(JSON.parse(JSON.stringify(g))):col.doc(id).delete())
  .then(()=>{if(!timers[id])pending.delete(id);status('Saved to your account')})
  .catch(()=>{if(!timers[id])pending.delete(id);status('Saved on this device only')})}
-/* Where data lives: inside Claude (artifact) -> Claude's db; on your own server (Cloudflare) -> /api with your passcode; else this device only. */
+/* Where data lives: inside Claude (artifact) -> Claude's db; on your own server (Cloudflare) -> /api with your account; else this device only. */
 const inClaude=()=>!!(window.claude&&claude.use);
 const HOSTED=/^https?:$/.test(location.protocol);
-let pass='';try{pass=localStorage.getItem('gs-pass')||''}catch(e){}
-async function api(path,opt={}){const r=await fetch('/api/'+path,{...opt,headers:{'content-type':'application/json',authorization:'Bearer '+pass}});
- const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.message||j.error||('HTTP '+r.status));e.code=r.status===401?'bad_pass':j.error;throw e}return j}
+let tok='',acct=null;try{tok=localStorage.getItem('gs-token')||'';acct=JSON.parse(localStorage.getItem('gs-acct')||'null');localStorage.removeItem('gs-pass')}catch(e){}
+async function api(path,opt={}){const r=await fetch('/api/'+path,{...opt,headers:{'content-type':'application/json',...(tok?{authorization:'Bearer '+tok}:{})}});
+ const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.message||j.error||('HTTP '+r.status));e.code=r.status===401&&!path.startsWith('auth/')?'bad_pass':j.error;if(e.code==='bad_pass')authLost();throw e}return j}
+/* ---------- accounts ---------- */
+const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+function swToken(t){try{navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage({type:'token',token:t||''}))}catch(e){}}
+function authLost(){if(!tok)return;tok='';lsSet('gs-token',null);col=null;AI=null;showAuth('Your session ended. Please sign in again.')}
+let authMode='in';
+function showAuth(msg,err){let a=$('#auth');if(!a){a=document.createElement('div');a.id='auth';a.style.cssText='position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;display:flex;align-items:center;justify-content:center;padding:24px';document.body.appendChild(a)}
+ const up=authMode==='up';
+ a.innerHTML=`<form id="authf" class="stack" style="width:100%;max-width:380px"><h1 style="margin:0;font-size:34px;font-weight:800">Grand Scheme</h1>
+ <p class="mute" style="margin:0">${up?'Create your account to keep your goals safe and use them on any device.':'Sign in to see your goals on this device.'}</p>
+ <p id="amsg" class="small" style="margin:0;color:${err?'var(--warn)':'var(--mute)'}" role="alert">${msg?esc(msg):''}</p>
+ ${up?'<div><label for="a-n">Your name</label><input id="a-n" name="name" autocomplete="name" maxlength="60"></div>':''}
+ <div><label for="a-e">Email</label><input id="a-e" name="email" type="email" autocomplete="email" required></div>
+ <div><label for="a-p">Password${up?' (8 or more characters)':''}</label><input id="a-p" name="password" type="password" autocomplete="${up?'new-password':'current-password'}" minlength="${up?8:1}" required></div>
+ ${up?'<div><label for="a-c">Invite code</label><input id="a-c" name="code" type="password" autocomplete="off" required placeholder="The APP_PASSCODE set on the server"></div>':''}
+ <button class="btn pri" id="a-go" style="width:100%">${up?'Create account':'Sign in'}</button>
+ <button type="button" class="btn ghost" data-a="authmode" style="width:100%">${up?'I already have an account':'Create an account'}</button>
+ ${tok||!HOSTED?'':'<button type="button" class="btn ghost" data-a="authlocal" style="width:100%">Keep using it on this device only</button>'}</form>`;
+ const f=$('#a-e');if(f)f.focus()}
+function hideAuth(){const a=$('#auth');if(a)a.remove()}
+async function doAuth(v){const b=$('#a-go');if(b){b.disabled=true;b.textContent='One moment…'}
+ try{const up=authMode==='up';const r=await api(up?'auth/signup':'auth/login',{method:'POST',body:JSON.stringify(v)});
+  const prev=localStorage.getItem('gs-uid');
+  // A different person on this device must not inherit the last person's goals.
+  if(prev&&prev!==r.user.id){lsSet(LS,null);lsSet(LSM,null);lsSet(LSO,null)}
+  if(up&&!r.first)lsSet(LSM,JSON.stringify({name:r.user.name||'',about:'',hours:''}));
+  else if(up&&r.user.name){try{const m=JSON.parse(localStorage.getItem(LSM))||me;m.name=r.user.name;lsSet(LSM,JSON.stringify(m))}catch(e){}}
+  lsSet('gs-token',r.token);lsSet('gs-acct',JSON.stringify(r.user));lsSet('gs-uid',r.user.id);lsSet('gs-local',null);location.reload()}
+ catch(e){const known=['locked','bad_login','bad_code','bad_email','bad_password','email_taken','signup_closed'].includes(e.code);
+  const m=$('#amsg');if(m){m.style.color='var(--warn)';m.textContent=known?e.message:'Could not reach the server. Check your connection and try again.'}
+  const g=$('#a-go');if(g){g.disabled=false;g.textContent=authMode==='up'?'Create account':'Sign in'}}}
+async function doLogout(){try{await api('auth/logout',{method:'POST'})}catch(e){}
+ swToken('');[LS,LSM,LSO,'gs-token','gs-acct','gs-uid','gs-local'].forEach(k=>lsSet(k,null));location.reload()}
+function pwSheet(msg){sheet(`<form id="pwf" class="stack"><h2 style="margin:0">Change password</h2><p class="small mute" style="margin:0">Other devices will be signed out.</p>
+ ${msg?`<p class="small" style="margin:0;color:var(--warn)" role="alert">${esc(msg)}</p>`:''}
+ <div><label for="p-c">Current password</label><input id="p-c" name="current" type="password" autocomplete="current-password" required></div>
+ <div><label for="p-n">New password (8 or more characters)</label><input id="p-n" name="next" type="password" autocomplete="new-password" minlength="8" required></div>
+ <div class="row"><button class="btn pri">Change password</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`)}
+function acctCard(){if(!HOSTED||inClaude())return'';
+ return tok&&acct?`<div class="card" style="margin-top:14px"><b>Your account</b><p class="small" style="margin:4px 0 12px">Signed in as ${esc(acct.email)}</p><div class="row"><button class="btn" data-a="pw">Change password</button><button class="btn" data-a="logout">Log out</button></div></div>`
+ :`<div class="card" style="margin-top:14px"><b>Your account</b><p class="small" style="margin:4px 0 12px">Goals are saved on this device only. Sign in to keep them safe and use them anywhere.</p><button class="btn pri" data-a="signin">Sign in or create an account</button></div>`}
 function cloudCol(){let cb=null,eb=null;const pull=async()=>{try{const j=await api('docs');if(cb)cb({docs:j.docs.map(d=>({id:d.id,data:()=>d.data})),metadata:{fromCache:false}})}catch(e){if(eb)eb(e)}};
  setInterval(pull,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
  return{doc:id=>({set:d=>api('docs/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify(d)}),delete:()=>api('docs/'+encodeURIComponent(id),{method:'DELETE'})}),onSnapshot(f,e){cb=f;eb=e;pull();return()=>{cb=null}}}}
@@ -323,9 +363,9 @@ function onSnap(snap,label){const cache=!!(snap.metadata&&snap.metadata.fromCach
 async function connect(){
  if(!inClaude()){
   if(!HOSTED){status('Saved on this device only');return}
-  try{if(navigator.serviceWorker){navigator.serviceWorker.register('/sw.js');navigator.serviceWorker.ready.then(r=>{if(pass&&r.active)r.active.postMessage({type:'pass',pass})})}}catch(e){}
-  if(!pass){status('Saved on this device only. Add your passcode under Goals to sync.');return}
-  col=cloudCol();col.onSnapshot(s=>onSnap(s,'Synced to your server'),e=>{status(e.code==='bad_pass'?'Wrong passcode. Fix it under Goals.':'Offline. Saved on this device.')});return}
+  try{if(navigator.serviceWorker){navigator.serviceWorker.register('/sw.js');navigator.serviceWorker.ready.then(r=>{if(tok&&r.active)r.active.postMessage({type:'token',token:tok})})}}catch(e){}
+  if(!tok){if(localStorage.getItem('gs-local')){status('Saved on this device only');return}showAuth();return}
+  col=cloudCol();col.onSnapshot(s=>onSnap(s,'Synced to your account'),e=>{status(e.code==='bad_pass'?'Please sign in again.':'Offline. Saved on this device.')});return}
  const t=setTimeout(()=>status('Saved on this device only'),10000);
  try{const[d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
   if(!d||!u){clearTimeout(t);status('Saved on this device only');return}
@@ -465,11 +505,12 @@ function ring(p,first){const C=2*Math.PI*31;return`<div class="ring"><svg viewBo
 function goalCard(g,i){const pr=prog(g),[pc,pl]=pace(g),nx=nextStep(g),first=i===0;
  return`<a class="goal tap${first?' first':''}" href="#goal-${g.id}">${ring(pr.p,first)}<div style="flex:1"><div class="row" style="gap:8px"><h3 style="flex:1">${esc(g.title)}</h3><span class="chip ${first?'':pc}" style="padding:4px 10px;font-size:12px${first?';background:rgba(0,0,0,.14);color:inherit':''}">${pl}</span></div>
  <small>By ${fmt(g.deadline)}, ${left(g)} · ${pr.d} of ${pr.t} steps</small>${nx?`<small><b>Next:</b> ${esc(nx.t)}</small>`:''}</div></a>`}
-function vGoals(){if(!goals.length)return topBar()+empty();const hasEx=goals.some(g=>g.ex);
+function vGoals(){if(!goals.length)return topBar()+empty()+acctCard();const hasEx=goals.some(g=>g.ex);
  return`${topBar()}<div class="sec" style="margin-bottom:14px"><h2 style="margin:0;font-size:30px;font-weight:800">Your goals</h2><button class="btn pri" data-a="newgoal">New goal</button></div>
  ${goalList()}
  ${hasEx?'':'<p><button class="btn" data-a="examples">Add my two example goals</button></p>'}
- <div class="card" style="margin-top:18px"><b>What Claude knows about you</b><p class="small" style="margin:4px 0 12px">${esc(me.about)}<br><span class="mute">Hours a week: ${esc(me.hours)}</span></p>${canRemind()?'<button class="btn" data-a="rem" style="margin-left:8px">Reminders</button>':''}<button class="btn" data-a="me">${HOSTED&&!inClaude()?(pass?'Edit (and passcode)':'Edit and add your passcode'):'Edit'}</button></div>
+ <div class="card" style="margin-top:18px"><b>What Claude knows about you</b><p class="small" style="margin:4px 0 12px">${me.about?esc(me.about):'<span class="mute">Nothing yet. Tap Edit and tell Claude about yourself.</span>'}<br><span class="mute">Hours a week: ${esc(me.hours)}</span></p>${canRemind()?'<button class="btn" data-a="rem" style="margin-left:8px">Reminders</button>':''}<button class="btn" data-a="me">Edit</button></div>
+ ${acctCard()}
  <details class="card" style="margin-top:14px"><summary>Backup and restore</summary><div class="stack"><p class="small mute">Copy everything as text to keep somewhere safe, or paste a backup to restore it.</p><div class="row"><button class="btn" data-a="copy">Copy backup</button></div><textarea id="imp" placeholder="Paste a backup here" aria-label="Backup text"></textarea><button class="btn" data-a="import">Restore from pasted backup</button></div></details>
  <p class="small mute" style="margin-top:20px">Coming later: live web research, and reminders on your phone.</p>`}
 function strip(g){const s=pd(g.created),e=pd(g.deadline),span=Math.max(1,e-s),x=d=>Math.min(100,Math.max(0,(pd(d)-s)/span*100)),ex=expected(g)*100;
@@ -504,14 +545,14 @@ try{const c=JSON.parse(localStorage.getItem('gs-coach')||'null');if(c&&c.day===t
 function parseJ(t){t=String(t||'').replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw{code:'bad_json'};return JSON.parse(t.slice(a,b+1))}
 function cloudAI(){const f=async(prompt,o={})=>{const r=await api('ai',{method:'POST',body:JSON.stringify({prompt:typeof prompt==='string'?prompt:prompt.map(m=>m.content).join('\n\n'),effort:o.modelTier==='complex'?'high':'medium'}),signal:o.signal});return{text:r.text,truncated:r.truncated}};
  f.json=async(prompt,o={})=>{if(o.onText)o.onText({text:'',delta:''});return parseJ((await f(prompt,o)).text)};return f}
-async function aiInit(){if(!inClaude()){if(HOSTED&&pass){AI=cloudAI();soft()}return}try{AI=await claude.use('sample')}catch(e){AI=null}if(AI)soft()}
+async function aiInit(){if(!inClaude()){if(HOSTED&&tok){AI=cloudAI();soft()}return}try{AI=await claude.use('sample')}catch(e){AI=null}if(AI)soft()}
 const WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const gctx=g=>g&&g.context?`\nWhat the person told us about THIS goal (use it, do not ask again):\n${g.context}`:'';
 const ctxt=()=>`Today is ${WD[new Date().getDay()]} ${today()}. About the person: ${me.about||'not given'}. Time available: ${me.hours||'not given'} hours a week.`;
 function outline(n,d=0){return(n.kids||[]).slice().sort(byDue).map(k=>'  '.repeat(d)+'- '+k.t+(k.due?' (due '+k.due+')':'')+(isDone(k)?' [done]':'')+'\n'+outline(k,d+1)).join('')}
 function clean(items,depth,lo,hi){if(!Array.isArray(items)||depth>4)return[];return items.slice(0,8).filter(x=>x&&x.t).map(x=>{let due=/^\d{4}-\d{2}-\d{2}$/.test(x.due||'')?x.due:'';if(due&&due<lo)due=lo;if(due&&due>hi)due=hi;
  return{id:uid(),t:String(x.t).slice(0,160),due,note:String(x.note||'').slice(0,500),kids:clean(x.kids,depth+1,lo,due||hi)}})}
-function aiErr(e){if(e&&e.code==='no_key')return'Your server has no Claude API key yet. Add it with: npx wrangler secret put ANTHROPIC_API_KEY';if(e&&e.code==='bad_pass')return'Wrong passcode. Fix it under Goals.';if(e&&e.code==='bad_key')return'Your server rejected its Claude API key. Set it again with: npx wrangler secret put ANTHROPIC_API_KEY';if(e&&e.code==='refused')return'Claude declined this one. Try rewording the goal.';if(e&&e.code==='bad_json')return'Claude answered in the wrong format. Try again.';const m=e&&e.code==='rate_limited'?'Claude is busy. Try again in a minute.':e&&e.code==='not_granted'?'Claude is not allowed on this page right now.':'Claude could not finish that. Try again.';return m}
+function aiErr(e){if(e&&e.code==='no_key')return'Your server has no Claude API key yet. Add it with: npx wrangler secret put ANTHROPIC_API_KEY';if(e&&e.code==='bad_pass')return'Please sign in again.';if(e&&e.code==='bad_key')return'Your server rejected its Claude API key. Set it again with: npx wrangler secret put ANTHROPIC_API_KEY';if(e&&e.code==='refused')return'Claude declined this one. Try rewording the goal.';if(e&&e.code==='bad_json')return'Claude answered in the wrong format. Try again.';const m=e&&e.code==='rate_limited'?'Claude is busy. Try again in a minute.':e&&e.code==='not_granted'?'Claude is not allowed on this page right now.':'Claude could not finish that. Try again.';return m}
 async function aiBreak(id){const f=find(id);if(!f||!AI)return;const g=f.g,isG=f.depth===0,lvl=isG?1:f.depth+1;
  const lo=today(),hi=isG?g.deadline:(f.n.due||g.deadline);
  const levels=LV.slice(lvl-1).map(s=>s.toLowerCase()).join(' > ');
@@ -582,7 +623,7 @@ function ivSheet(){const g=goals.find(x=>x.id===iv.id);if(!g)return shut();
  ${iv.qs.map((x,i)=>`<div><label for="iq${i}">${esc(x.q)}</label><textarea id="iq${i}" name="a${i}" placeholder="${esc(x.hint)}" style="min-height:64px"></textarea></div>`).join('')}
  <div class="row"><button class="btn pri">Save answers</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div>`}</form>`)}
 /* ---------- reminders (hosted version only): a timer on the server pushes a notification ---------- */
-const canRemind=()=>HOSTED&&!inClaude()&&!!pass&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const canRemind=()=>HOSTED&&!inClaude()&&!!tok&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const u8=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let rem=null;
@@ -603,7 +644,7 @@ async function remSave(v){
  try{const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Notifications were not allowed');remRender();return}
   const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(rem.publicKey)});
-  if(reg.active)reg.active.postMessage({type:'pass',pass});
+  if(reg.active)reg.active.postMessage({type:'token',token:tok});
   await api('push',{method:'PUT',body:JSON.stringify({endpoint:sub.endpoint,enabled:true,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,morning:v.morning,evening:v.ev?v.evening:null})});
   toast('Reminders are on');shut()}catch(e){toast('Could not turn on reminders: '+(e.message||'try again'));}}
 function aiPanel(g){if(!AI)return'';const empty=!hasK(g);
@@ -613,7 +654,6 @@ function aiPanel(g){if(!AI)return'';const empty=!hasK(g);
 function meSheet(){sheet(`<form id="mef" class="stack"><h2 style="margin:0">What Claude knows about you</h2><p class="small mute" style="margin:0">Claude reads this every time it plans or coaches. My first guesses are marked; fix them.</p>
  <div><label for="m-nm">Your name</label><input id="m-nm" name="name" value="${esc(me.name||'')}"></div>
  <div><label for="m-a">About you: level, situation, constraints</label><textarea id="m-a" name="about" style="min-height:120px">${esc(me.about)}</textarea></div>
- ${HOSTED&&!inClaude()?`<div><label for="m-p">Server passcode (syncs your goals and turns on Claude)</label><input id="m-p" name="pass" type="password" autocomplete="current-password" value="${esc(pass)}" placeholder="The APP_PASSCODE you set on Cloudflare"></div>`:''}
  <div><label for="m-h">Hours a week you can give these goals</label><input id="m-h" name="hours" value="${esc(me.hours)}"></div>
  <div class="row"><button class="btn pri">Save</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`)}
 function addToday(g,text){const c={1:[],2:[],3:[]};walk(g,(n,p)=>{if(!isDone(n)&&p.length<3)c[p.length+1].push(n)});
@@ -703,6 +743,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(e.
  if(a==='day'){selDay=selDay===b.dataset.d||b.dataset.d===today()?null:b.dataset.d;render();return}
  if(a==='qag'){qaGoal=id;document.querySelectorAll('.chip[data-a=qag]').forEach(x=>x.classList.toggle('on',x===b));const hi=$('#qa [name=g]');if(hi)hi.value=id;return}
  if(a==='me')return meSheet();
+ if(a==='pw')return pwSheet();
+ if(a==='logout'){doLogout();return}
+ if(a==='signin'){authMode='in';lsSet('gs-local',null);showAuth();return}
+ if(a==='authmode'){authMode=authMode==='up'?'in':'up';showAuth();return}
+ if(a==='authlocal'){lsSet('gs-local','1');hideAuth();status('Saved on this device only');return}
  if(a==='aibreak'){aiBreak(id);return}
  if(a==='interview'){aiInterview(id);return}
  if(a==='guide'){const ff=find(id);if(!ff)return;if(ff.n.guide&&b.textContent.indexOf('Rewrite')<0&&b.textContent.indexOf('Try again')<0){gd={id,busy:false,g:ff.n.guide};guideSheet(true)}else aiGuide(id);return}
@@ -733,6 +778,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(e.
 });
 document.addEventListener('change',e=>{const c=e.target;if(c.dataset&&c.dataset.a==='chk'){const f=find(c.dataset.id);if(!f)return;f.n.done=c.checked;if(c.checked)f.n.doneAt=today();else delete f.n.doneAt;if(c.checked)burst(c);save(f.g);setTimeout(render,c.checked?260:0);if(c.checked){const gp=prog(f.g);toast(gp.d+' of '+gp.t+' steps done on '+f.g.title)}}});
 document.addEventListener('submit',e=>{e.preventDefault();const fm=e.target,v=Object.fromEntries(new FormData(fm));
+ if(fm.id==='authf'){doAuth(v);return}
+ if(fm.id==='pwf'){api('auth/password',{method:'POST',body:JSON.stringify(v)}).then(()=>{shut();toast('Password changed. Other devices were signed out.')},er=>pwSheet(er.message));return}
  if(fm.id==='gf'){const id=fm.dataset.id;if(id){const g=goals.find(x=>x.id===id);Object.assign(g,{title:v.title.trim(),why:v.why.trim(),deadline:v.deadline,color:v.color});save(g)}
   else{const g={id:uid(),order:Date.now(),title:v.title.trim(),why:v.why.trim(),deadline:v.deadline,color:v.color,created:today(),kids:[]};goals.push(g);save(g);location.hash='goal-'+g.id}
   shut();render();return}
@@ -744,7 +791,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const fm=e.target,v=Ob
  if(fm.id==='qa'){const g=goals.find(x=>x.id===v.g);if(!g)return;const tgt=addToday(g,v.t.trim());if(!tgt)return;render();toast('Added under '+tgt.t);const i=$('#qa input');if(i)i.focus();return}
  if(fm.id==='remf'){remSave(v);return}
  if(fm.id==='ivf'){const g=goals.find(x=>x.id===iv.id);if(!g)return;const add=iv.qs.map((x,i)=>(v['a'+i]||'').trim()?'Q: '+x.q+'\nA: '+v['a'+i].trim():'').filter(Boolean).join('\n');if(add){g.context=((g.context?g.context+'\n':'')+add).slice(-6000);save(g);toast('Saved. Claude will use this.')}iv=null;shut();render();return}
- if(fm.id==='mef'){me={name:v.name.trim(),about:v.about.trim(),hours:v.hours.trim()};try{localStorage.setItem(LSM,JSON.stringify(me))}catch(e){}if(v.pass!==undefined&&v.pass.trim()!==pass){try{localStorage.setItem('gs-pass',v.pass.trim())}catch(e){}location.reload();return}if(col){profPending=true;col.doc('_profile').set(me).finally(()=>{profPending=false})}shut();toast('Saved. Claude will use this in every plan.');return}
+ if(fm.id==='mef'){me={name:v.name.trim(),about:v.about.trim(),hours:v.hours.trim()};try{localStorage.setItem(LSM,JSON.stringify(me))}catch(e){}if(col){profPending=true;col.doc('_profile').set(me).finally(()=>{profPending=false})}shut();toast('Saved. Claude will use this in every plan.');return}
 });
 function buzz(){try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}}
 function burst(el){buzz();if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;

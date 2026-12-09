@@ -78,7 +78,7 @@ test("the push signature is a valid ES256 token for the push service", async () 
 test("the timer sends one push, then not again the same day", async () => {
   const { env: k } = await keys();
   const env = { ...k, DB: makeDB() };
-  await env.DB.prepare("INSERT INTO push (id, endpoint, tz, morning, evening) VALUES ('main', 'https://push.example/x', 'Africa/Lusaka', '07:00', NULL)").run();
+  await env.DB.prepare("INSERT INTO push (user_id, endpoint, tz, morning, evening) VALUES ('u1', 'https://push.example/x', 'Africa/Lusaka', '07:00', NULL)").run();
   const calls = [];
   const fake = async (url, init) => { calls.push([url, init.headers.Authorization.slice(0, 10)]); return new Response(null, { status: 201 }); };
   assert.equal((await runReminders(env, at("2026-12-09T04:00:00Z"), fake)).sent, null);
@@ -92,16 +92,29 @@ test("the timer sends one push, then not again the same day", async () => {
 test("an expired phone address is removed instead of retried forever", async () => {
   const { env: k } = await keys();
   const env = { ...k, DB: makeDB() };
-  await env.DB.prepare("INSERT INTO push (id, endpoint) VALUES ('main', 'https://push.example/x')").run();
+  await env.DB.prepare("INSERT INTO push (user_id, endpoint) VALUES ('u1', 'https://push.example/x')").run();
   const r = await runReminders(env, at("2026-12-09T05:00:00Z"), async () => new Response(null, { status: 410 }));
   assert.equal(r.gone, true);
   assert.equal(await env.DB.prepare("SELECT * FROM push").first(), null);
 });
 
-test("the API saves reminder settings, checks them, and needs the passcode", async () => {
+test("each person gets their own reminder, and only theirs", async () => {
   const { env: k } = await keys();
-  const env = { ...k, APP_PASSCODE: "p", DB: makeDB(), ASSETS: { fetch: async () => new Response("x") } };
-  const call = (path, opt = {}, pass = "p") => worker.fetch(new Request("http://x" + path, { ...opt, headers: { authorization: "Bearer " + pass } }), env);
+  const env = { ...k, DB: makeDB() };
+  await env.DB.prepare("INSERT INTO push (user_id, endpoint, morning) VALUES ('u1', 'https://push.example/a', '07:00')").run();
+  await env.DB.prepare("INSERT INTO push (user_id, endpoint, morning) VALUES ('u2', 'https://push.example/b', '23:00')").run();
+  const urls = [];
+  const fake = async (url) => { urls.push(url); return new Response(null, { status: 201 }); };
+  await runReminders(env, at("2026-12-09T05:00:00Z"), fake);
+  assert.deepEqual(urls, ["https://push.example/a"]);
+});
+
+test("the API saves reminder settings, checks them, and needs a login", async () => {
+  const { env: k } = await keys();
+  const env = { ...k, APP_PASSCODE: "p", PBKDF2_ITERS: "1000", DB: makeDB(), ASSETS: { fetch: async () => new Response("x") } };
+  const su = await worker.fetch(new Request("http://x/api/auth/signup", { method: "POST", body: JSON.stringify({ email: "a@b.co", password: "password1", code: "p" }) }), env);
+  const token = (await su.json()).token;
+  const call = (path, opt = {}, t = token) => worker.fetch(new Request("http://x" + path, { ...opt, headers: { authorization: "Bearer " + t } }), env);
   assert.equal((await call("/api/push", {}, "bad")).status, 401);
   assert.equal((await call("/api/digest", {}, "bad")).status, 401);
   assert.equal((await call("/api/push", { method: "PUT", body: JSON.stringify({ endpoint: "http://insecure" }) })).status, 400);

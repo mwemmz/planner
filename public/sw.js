@@ -1,6 +1,6 @@
 // Offline support: the app shell is cached; /api is never cached (your data and Claude go live).
-const CACHE = "grand-scheme-v2";
-const AUTH = "gs-auth"; // holds your passcode so a notification can fetch today's message
+const CACHE = "grand-scheme-v3";
+const AUTH = "gs-auth"; // holds your login token so a notification can fetch today's message
 const SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -25,14 +25,16 @@ self.addEventListener("fetch", (e) => {
 
 // ---- Reminders ----
 self.addEventListener("message", (e) => {
-  if (e.data && e.data.type === "pass") e.waitUntil(caches.open(AUTH).then((c) => c.put("/__pass", new Response(String(e.data.pass || "")))));
+  if (e.data && e.data.type === "token") {
+    e.waitUntil(caches.open(AUTH).then((c) => (e.data.token ? c.put("/__token", new Response(String(e.data.token))) : c.delete("/__token"))));
+  }
 });
 async function showReminder() {
   let title = "Grand Scheme", body = "Open the app to see today's plan.";
   try {
-    const c = await caches.open(AUTH), r = await c.match("/__pass");
-    const pass = r ? await r.text() : "";
-    const d = await fetch("/api/digest", { headers: { authorization: "Bearer " + pass } });
+    const c = await caches.open(AUTH), r = await c.match("/__token");
+    const token = r ? await r.text() : "";
+    const d = await fetch("/api/digest", { headers: { authorization: "Bearer " + token } });
     if (d.ok) { const j = await d.json(); title = j.title || title; body = j.body || body; }
   } catch (err) { /* offline: show the generic message */ }
   // Every push must show a notification (iPhone requires it), so we always do.

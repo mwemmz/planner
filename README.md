@@ -6,7 +6,7 @@ Your goal planner as an installable app (PWA) on Cloudflare Workers.
 - `src/worker.js` is a small API:
   - `/api/docs` saves your goals in **D1** (Cloudflare's SQLite database) so your phone and laptop share one plan.
   - `/api/ai` calls Claude for "Draft my plan", "Break down with Claude" and the Coach. Your Anthropic API key is stored as a **Cloudflare secret**. It never goes to the browser.
-- Every `/api` call needs your **passcode** (the `APP_PASSCODE` secret). You type it once per device, under Goals, then **Edit and add your passcode**.
+- Every `/api` call needs a **login**. People sign up with an email and password, and each person sees only their own goals and reminders. Signing up needs the **invite code**, which is the `APP_PASSCODE` secret, so strangers can't make accounts and spend your Claude credit. Give the code only to people you want to let in.
 
 Everything here fits Cloudflare's free plan for one person. Claude calls are billed to your Anthropic account.
 
@@ -20,11 +20,11 @@ npx wrangler login                       # opens the browser to sign in to Cloud
 npx wrangler d1 create grand-scheme      # copy the database_id it prints into wrangler.jsonc
 npm run db:init                          # creates the table in your D1 database
 npx wrangler secret put ANTHROPIC_API_KEY    # paste your sk-ant-... key when asked
-npx wrangler secret put APP_PASSCODE         # choose a long passcode, e.g. 4 random words
+npx wrangler secret put APP_PASSCODE         # the invite code for creating accounts, e.g. 4 random words
 npm run deploy                           # prints your URL, like https://grand-scheme.<you>.workers.dev
 ```
 
-Open the URL on your phone, add your passcode under Goals, then install the app:
+Open the URL on your phone, create your account (use the invite code), then install the app:
 
 - **Android (Chrome):** menu, then **Add to home screen** or **Install app**.
 - **iPhone (Safari):** Share, then **Add to Home Screen**.
@@ -32,7 +32,7 @@ Open the URL on your phone, add your passcode under Goals, then install the app:
 ## Test on your laptop first (optional)
 
 ```bash
-cp .dev.vars.example .dev.vars           # put a real key and a passcode in it
+cp .dev.vars.example .dev.vars           # put a real key and an invite code in it
 npm run db:init:local
 npm run dev                              # http://localhost:8787
 ```
@@ -44,7 +44,7 @@ Edit `app/index.html`, run `npm run build`, then `npm run deploy`. For automatic
 ## Safety notes
 
 - Your key and passcode are only in Cloudflare secrets (and `.dev.vars` on your laptop, which git ignores). Never paste them in `wrangler.jsonc` or the code.
-- Anyone who has your passcode can read your goals and spend your Claude credit. Use a long one, and change it with `npx wrangler secret put APP_PASSCODE` if it leaks.
+- Anyone who has your invite code can create an account and spend your Claude credit. Use a long one, and change it with `npx wrangler secret put APP_PASSCODE` if it leaks.
 - For stronger protection later, put the site behind Cloudflare Access (Zero Trust, free for up to 50 users) so only your email can open it.
 - Logs and traces are on (`observability` in `wrangler.jsonc`). See them under Workers, grand-scheme, then Logs.
 
@@ -68,3 +68,11 @@ Then open the app on your phone, go to **Goals, Reminders**, pick your times and
 - **iPhone:** you must first add the app to your Home Screen (Safari, Share, Add to Home Screen), open it from there, then turn reminders on. Needs iOS 16.4 or newer.
 - The notification says today's focus and counts what is waiting. The evening nudge only appears if tasks are still open.
 - Notifications need to be switched on separately on each device you want them on.
+
+## Accounts
+
+- Passwords are stored as salted PBKDF2-SHA256 hashes. Login tokens are random and only their hash is stored. A login lasts 60 days and renews while you use the app.
+- Five wrong passwords lock that account for 15 minutes.
+- Changing your password logs out your other devices.
+- Goals saved before accounts existed are given to the first account created.
+- There is no password reset by email yet. If someone forgets theirs, delete their row in the `users` table (`wrangler d1 execute grand-scheme --remote --command "DELETE FROM users WHERE email='...'"`) and they can sign up again, but their goals stay under the old id.

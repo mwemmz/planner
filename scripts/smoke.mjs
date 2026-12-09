@@ -13,5 +13,5 @@ const page = await get("/");
 check("app page loads", page.r.status === 200 && page.t.includes("Grand Scheme"));
 check("manifest loads", (await get("/manifest.webmanifest")).r.status === 200);
 check("service worker loads", (await get("/sw.js")).r.status === 200);
-check("data is private without a passcode", (await get("/api/docs")).r.status === 401);
+check("data is private without a login", (await get("/api/docs")).r.status === 401);
 process.exit(failed ? 1 : 0);

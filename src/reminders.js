@@ -64,8 +64,8 @@ export function buildDigest(goals, now = new Date(), tz = "Africa/Lusaka") {
   return { title, body, kind: evening ? "evening" : "morning", date };
 }
 
-export async function loadGoals(env) {
-  const { results } = await env.DB.prepare("SELECT id, data FROM docs WHERE id != '_profile'").all();
+export async function loadGoals(env, userId) {
+  const { results } = await env.DB.prepare("SELECT id, data FROM docs WHERE user_id = ?1 AND id != '_profile'").bind(userId).all();
   return results.map((r) => { try { return JSON.parse(r.data); } catch { return null; } }).filter(Boolean);
 }
 
@@ -87,20 +87,25 @@ export async function sendPush(env, endpoint, fetchImpl = fetch) {
 }
 
 // ---- Timer entry point -----------------------------------------------------------------------
+// Looks at every person's reminder settings and sends the ones that are due.
 export async function runReminders(env, now = new Date(), fetchImpl = fetch) {
-  const row = await env.DB.prepare("SELECT * FROM push WHERE id = 'main'").first();
-  const kind = dueNow(row, now);
-  if (!kind) return { sent: null };
-  const res = await sendPush(env, row.endpoint, fetchImpl);
-  const { date } = localParts(now, row.tz);
-  if (res.gone) {
-    await env.DB.prepare("DELETE FROM push WHERE id = 'main'").run();
-    console.log(JSON.stringify({ event: "push_gone", status: res.status }));
-  } else {
-    // Mark as handled even on a temporary failure, so a broken push service cannot cause repeats all day.
-    const col = kind === "morning" ? "last_morning" : "last_evening";
-    await env.DB.prepare(`UPDATE push SET ${col} = ?1 WHERE id = 'main'`).bind(date).run();
+  const { results } = await env.DB.prepare("SELECT * FROM push WHERE enabled = 1 AND user_id != 'legacy'").all();
+  const out = [];
+  for (const row of results) {
+    const kind = dueNow(row, now);
+    if (!kind) continue;
+    const res = await sendPush(env, row.endpoint, fetchImpl);
+    const { date } = localParts(now, row.tz);
+    if (res.gone) {
+      await env.DB.prepare("DELETE FROM push WHERE user_id = ?1").bind(row.user_id).run();
+      console.log(JSON.stringify({ event: "push_gone", status: res.status }));
+    } else {
+      // Mark as handled even on a temporary failure, so a broken push service cannot cause repeats all day.
+      const col = kind === "morning" ? "last_morning" : "last_evening";
+      await env.DB.prepare(`UPDATE push SET ${col} = ?1 WHERE user_id = ?2`).bind(date, row.user_id).run();
+    }
+    console.log(JSON.stringify({ event: "reminder", kind, ok: res.ok, status: res.status }));
+    out.push({ sent: kind, ...res });
   }
-  console.log(JSON.stringify({ event: "reminder", kind, ok: res.ok, status: res.status }));
-  return { sent: kind, ...res };
+  return { sent: out.length ? out[0].sent : null, count: out.length, ...(out[0] || {}) };
 }
