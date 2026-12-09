@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "grand-scheme",
+  "name": "planner",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-09",
   "compatibility_flags": ["nodejs_compat"],
@@ -14,7 +14,7 @@
   // D1 (SQLite) keeps your goals so phone and laptop stay in sync.
   // Run `npx wrangler d1 create grand-scheme` and paste the database_id it prints below.
   "d1_databases": [
-    { "binding": "DB", "database_name": "grand-scheme", "database_id": "PASTE-YOUR-DATABASE-ID-HERE", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "grand-scheme", "database_id": "a380cb44-ec0e-4582-9693-d32cc33f0c6a", "migrations_dir": "migrations" }
   ],
   "vars": {
     "CLAUDE_MODEL": "claude-opus-5-5",
