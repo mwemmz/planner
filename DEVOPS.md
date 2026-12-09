@@ -38,7 +38,6 @@ every Sunday
    npx wrangler d1 create grand-scheme-staging      # paste the id into wrangler.jsonc under env.staging
    npm run db:init:staging
    npx wrangler secret put ANTHROPIC_API_KEY --env staging
-   npx wrangler secret put APP_PASSCODE --env staging
    npm run deploy:staging                            # prints the staging URL
    ```
    Staging uses the cheaper `claude-sonnet-5-5` model (set in `wrangler.jsonc`), so test runs cost less.
@@ -79,7 +78,7 @@ Logs and traces are on. Dashboard, Workers, grand-scheme, **Logs**. Each Claude 
 ## Security checklist
 
 - Secrets live only in Cloudflare and GitHub secrets, never in files. CI fails if a key-shaped string appears in the app or worker.
-- Use a long invite code (4 random words). It is what lets people create accounts. Change it with `npx wrangler secret put APP_PASSCODE`.
+- Sign-up is open while the app is in private beta. Close it, or add a daily limit per account, before you share the link or add a Claude key.
 - Keep the repository private. Turn on GitHub's secret scanning.
 - For stronger access control later, put the site behind Cloudflare Access (free for up to 50 people) so only your email can open it.
 - Dependabot opens weekly update pull requests. CI must pass before you merge them.

@@ -6,7 +6,7 @@ Your goal planner as an installable app (PWA) on Cloudflare Workers.
 - `src/worker.js` is a small API:
   - `/api/docs` saves your goals in **D1** (Cloudflare's SQLite database) so your phone and laptop share one plan.
   - `/api/ai` calls Claude for "Draft my plan", "Break down with Claude" and the Coach. Your Anthropic API key is stored as a **Cloudflare secret**. It never goes to the browser.
-- Every `/api` call needs a **login**. People sign up with an email and password, and each person sees only their own goals and reminders. Signing up needs the **invite code**, which is the `APP_PASSCODE` secret, so strangers can't make accounts and spend your Claude credit. Give the code only to people you want to let in.
+- Every `/api` call needs a **login**. People sign up with an email and password, and each person sees only their own goals and reminders. Sign-up is open for now because the app is in private beta. **Before you share the link, or once you add `ANTHROPIC_API_KEY`, add an invite check or a daily limit per account**, otherwise anyone who finds the link can make an account and spend your Claude credit.
 
 Everything here fits Cloudflare's free plan for one person. Claude calls are billed to your Anthropic account.
 
@@ -20,11 +20,10 @@ npx wrangler login                       # opens the browser to sign in to Cloud
 npx wrangler d1 create grand-scheme      # copy the database_id it prints into wrangler.jsonc
 npm run db:init                          # creates the table in your D1 database
 npx wrangler secret put ANTHROPIC_API_KEY    # paste your sk-ant-... key when asked
-npx wrangler secret put APP_PASSCODE         # the invite code for creating accounts, e.g. 4 random words
 npm run deploy                           # prints your URL, like https://grand-scheme.<you>.workers.dev
 ```
 
-Open the URL on your phone, create your account (use the invite code), then install the app:
+Open the URL on your phone, create your account, then install the app:
 
 - **Android (Chrome):** menu, then **Add to home screen** or **Install app**.
 - **iPhone (Safari):** Share, then **Add to Home Screen**.
@@ -32,7 +31,7 @@ Open the URL on your phone, create your account (use the invite code), then inst
 ## Test on your laptop first (optional)
 
 ```bash
-cp .dev.vars.example .dev.vars           # put a real key and an invite code in it
+cp .dev.vars.example .dev.vars           # put a real key in it
 npm run db:init:local
 npm run dev                              # http://localhost:8787
 ```
@@ -43,8 +42,8 @@ Edit `app/index.html`, run `npm run build`, then `npm run deploy`. For automatic
 
 ## Safety notes
 
-- Your key and passcode are only in Cloudflare secrets (and `.dev.vars` on your laptop, which git ignores). Never paste them in `wrangler.jsonc` or the code.
-- Anyone who has your invite code can create an account and spend your Claude credit. Use a long one, and change it with `npx wrangler secret put APP_PASSCODE` if it leaks.
+- Your key is only in Cloudflare secrets (and `.dev.vars` on your laptop, which git ignores). Never paste them in `wrangler.jsonc` or the code.
+- Right now anyone with the link can create an account (see Accounts above). Once you add a key, close that first.
 - For stronger protection later, put the site behind Cloudflare Access (Zero Trust, free for up to 50 users) so only your email can open it.
 - Logs and traces are on (`observability` in `wrangler.jsonc`). See them under Workers, grand-scheme, then Logs.
 

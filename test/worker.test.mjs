@@ -18,7 +18,7 @@ async function login(e, email = "me@example.com") {
   if (!tokens.has(e)) tokens.set(e, {});
   const t = tokens.get(e);
   if (!t[email]) {
-    const r = await worker.fetch(new Request("http://x/api/auth/signup", { method: "POST", body: JSON.stringify({ email, password: "correct horse", name: "Me", code: e.APP_PASSCODE }) }), e);
+    const r = await worker.fetch(new Request("http://x/api/auth/signup", { method: "POST", body: JSON.stringify({ email, password: "correct horse", name: "Me" }) }), e);
     t[email] = (await r.json()).token;
   }
   return t[email];
@@ -71,14 +71,12 @@ test("unknown API paths return 404", async () => {
 });
 
 const post = (e, path, body, token) => worker.fetch(new Request("http://x" + path, { method: "POST", body: JSON.stringify(body), headers: token ? { authorization: "Bearer " + token } : {} }), e);
-const signupBody = (o = {}) => ({ email: "Ann@Example.com ", password: "long enough pw", name: "Ann", code: "secret-pass", ...o });
+const signupBody = (o = {}) => ({ email: "Ann@Example.com ", password: "long enough pw", name: "Ann", ...o });
 
-test("signing up needs the invite code, a real email and a long enough password", async () => {
+test("signing up needs a real email and a long enough password", async () => {
   const e = env();
-  assert.equal((await post(e, "/api/auth/signup", signupBody({ code: "wrong" }))).status, 403);
   assert.equal((await post(e, "/api/auth/signup", signupBody({ email: "nope" }))).status, 400);
   assert.equal((await post(e, "/api/auth/signup", signupBody({ password: "short" }))).status, 400);
-  assert.equal((await post(env({ APP_PASSCODE: undefined }), "/api/auth/signup", signupBody())).status, 403);
   const ok = await post(e, "/api/auth/signup", signupBody());
   assert.equal(ok.status, 201);
   const j = await ok.json();

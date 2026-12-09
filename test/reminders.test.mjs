@@ -112,7 +112,7 @@ test("each person gets their own reminder, and only theirs", async () => {
 test("the API saves reminder settings, checks them, and needs a login", async () => {
   const { env: k } = await keys();
   const env = { ...k, APP_PASSCODE: "p", PBKDF2_ITERS: "1000", DB: makeDB(), ASSETS: { fetch: async () => new Response("x") } };
-  const su = await worker.fetch(new Request("http://x/api/auth/signup", { method: "POST", body: JSON.stringify({ email: "a@b.co", password: "password1", code: "p" }) }), env);
+  const su = await worker.fetch(new Request("http://x/api/auth/signup", { method: "POST", body: JSON.stringify({ email: "a@b.co", password: "password1" }) }), env);
   const token = (await su.json()).token;
   const call = (path, opt = {}, t = token) => worker.fetch(new Request("http://x" + path, { ...opt, headers: { authorization: "Bearer " + t } }), env);
   assert.equal((await call("/api/push", {}, "bad")).status, 401);

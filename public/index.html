@@ -330,7 +330,6 @@ function showAuth(msg,err){let a=$('#auth');if(!a){a=document.createElement('div
  ${up?'<div><label for="a-n">Your name</label><input id="a-n" name="name" autocomplete="name" maxlength="60"></div>':''}
  <div><label for="a-e">Email</label><input id="a-e" name="email" type="email" autocomplete="email" required></div>
  <div><label for="a-p">Password${up?' (8 or more characters)':''}</label><input id="a-p" name="password" type="password" autocomplete="${up?'new-password':'current-password'}" minlength="${up?8:1}" required></div>
- ${up?'<div><label for="a-c">Invite code</label><input id="a-c" name="code" type="password" autocomplete="off" required placeholder="The APP_PASSCODE set on the server"></div>':''}
  <button class="btn pri" id="a-go" style="width:100%">${up?'Create account':'Sign in'}</button>
  <button type="button" class="btn ghost" data-a="authmode" style="width:100%">${up?'I already have an account':'Create an account'}</button>
  ${tok||!HOSTED?'':'<button type="button" class="btn ghost" data-a="authlocal" style="width:100%">Keep using it on this device only</button>'}</form>`;
@@ -344,7 +343,7 @@ async function doAuth(v){const b=$('#a-go');if(b){b.disabled=true;b.textContent=
   if(up&&!r.first)lsSet(LSM,JSON.stringify({name:r.user.name||'',about:'',hours:''}));
   else if(up&&r.user.name){try{const m=JSON.parse(localStorage.getItem(LSM))||me;m.name=r.user.name;lsSet(LSM,JSON.stringify(m))}catch(e){}}
   lsSet('gs-token',r.token);lsSet('gs-acct',JSON.stringify(r.user));lsSet('gs-uid',r.user.id);lsSet('gs-local',null);location.reload()}
- catch(e){const known=['locked','bad_login','bad_code','bad_email','bad_password','email_taken','signup_closed'].includes(e.code);
+ catch(e){const known=['locked','bad_login','bad_email','bad_password','email_taken'].includes(e.code);
   const m=$('#amsg');if(m){m.style.color='var(--warn)';m.textContent=known?e.message:'Could not reach the server. Check your connection and try again.'}
   const g=$('#a-go');if(g){g.disabled=false;g.textContent=authMode==='up'?'Create account':'Sign in'}}}
 async function doLogout(){try{await api('auth/logout',{method:'POST'})}catch(e){}

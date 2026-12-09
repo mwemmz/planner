@@ -20,7 +20,6 @@ async function derive(password, salt, iters) {
   return crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: iters }, key, 256);
 }
 const sha = (text) => crypto.subtle.digest("SHA-256", enc.encode(text));
-const same = async (a, b) => crypto.subtle.timingSafeEqual(await sha(a), await sha(b));
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@.]+(\.[^\s@.]+)+$/;
 export const cleanEmail = (e) => (typeof e === "string" ? e.trim().toLowerCase() : "");
@@ -55,14 +54,12 @@ export async function authenticate(request, env, now = Date.now()) {
 
 const fail = (status, error, message) => ({ status, body: { error, message } });
 
-// POST /api/auth/signup  { email, password, name, code }
-// Sign-up needs the invite code (the APP_PASSCODE secret), so strangers who find the address cannot make accounts and spend your Claude credit.
+// POST /api/auth/signup  { email, password, name }
+// Sign-up is open while the app is in private beta. Before sharing the link, add a limit or an invite check (see README).
 export async function signup(body, env, now = Date.now()) {
-  if (!env.APP_PASSCODE) return fail(403, "signup_closed", "Sign-up is closed. Set the APP_PASSCODE secret on the server; it becomes the invite code.");
   const email = cleanEmail(body.email);
   if (!emailOk(email)) return fail(400, "bad_email", "Enter a valid email address.");
   if (!passwordOk(body.password)) return fail(400, "bad_password", "Use a password of at least 8 characters.");
-  if (typeof body.code !== "string" || !(await same(body.code, env.APP_PASSCODE))) return fail(403, "bad_code", "That invite code is not right.");
   const name = typeof body.name === "string" ? body.name.trim().slice(0, 60) : "";
   const first = (await env.DB.prepare("SELECT COUNT(*) AS n FROM users").first()).n === 0;
   const id = crypto.randomUUID();
