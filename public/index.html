@@ -353,9 +353,26 @@ function pwSheet(msg){sheet(`<form id="pwf" class="stack"><h2 style="margin:0">C
  <div><label for="p-c">Current password</label><input id="p-c" name="current" type="password" autocomplete="current-password" required></div>
  <div><label for="p-n">New password (8 or more characters)</label><input id="p-n" name="next" type="password" autocomplete="new-password" minlength="8" required></div>
  <div class="row"><button class="btn pri">Change password</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`)}
-function acctCard(){if(!HOSTED||inClaude())return'';
- return tok&&acct?`<div class="card" style="margin-top:14px"><b>Your account</b><p class="small" style="margin:4px 0 12px">Signed in as ${esc(acct.email)}</p><div class="row"><button class="btn" data-a="pw">Change password</button><button class="btn" data-a="logout">Log out</button></div></div>`
- :`<div class="card" style="margin-top:14px"><b>Your account</b><p class="small" style="margin:4px 0 12px">Goals are saved on this device only. Sign in to keep them safe and use them anywhere.</p><button class="btn pri" data-a="signin">Sign in or create an account</button></div>`}
+/* ---------- settings (the gear) ---------- */
+let setg=null;
+async function settingsSheet(){setg=null;setRender();if(HOSTED&&!inClaude()&&tok){try{setg=await api('settings')}catch(e){setg={err:e.message}}setRender()}}
+function keyCard(){if(!HOSTED||inClaude()||!tok)return'';
+ if(!setg)return`<div class="card"><b>Claude API key</b><div class="think" style="margin-top:8px"><i></i><span>Loading…</span></div></div>`;
+ if(setg.err)return`<div class="card"><b>Claude API key</b><p class="small" style="margin:6px 0 0;color:var(--warn)">${esc(setg.err)}</p></div>`;
+ const using=setg.ownKey?`Using your key, ending ${esc(setg.ownKey.last4)}.`:setg.serverKey?'Using the key set on the server.':'No key yet, so Claude features are off.';
+ if(!setg.canStore)return`<div class="card"><b>Claude API key</b><p class="small" style="margin:6px 0">${using}</p><p class="small mute" style="margin:0">To save your own key safely, the server needs one more secret first. In Cloudflare open your <b>planner</b> Worker, then Settings, then Variables and Secrets, and add a secret named <b>SETTINGS_KEY</b> with any long random text (30 or more characters). Then come back here.</p></div>`;
+ return`<form id="keyf" class="card stack"><b>Claude API key</b><p class="small" style="margin:0">${using}</p>
+ <p class="small mute" style="margin:0">Get a key at console.anthropic.com. It is stored encrypted and never shown again. Only the last 4 characters appear here.</p>
+ <div><label for="k-k">${setg.ownKey?'Replace your key':'Paste your key'}</label><input id="k-k" name="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..." required></div>
+ <div class="row"><button class="btn pri">Save key</button>${setg.ownKey?'<button type="button" class="btn bad" data-a="keyrm">Remove my key</button>':''}</div></form>`}
+function acctBlock(){if(!HOSTED||inClaude())return'';
+ return tok&&acct?`<div class="card"><b>Account</b><p class="small" style="margin:4px 0 12px">Signed in as ${esc(acct.email)}</p><div class="row"><button class="btn" data-a="pw">Change password</button><button class="btn" data-a="logout">Log out</button></div></div>`
+ :`<div class="card"><b>Account</b><p class="small" style="margin:4px 0 12px">Goals are saved on this device only. Sign in to keep them safe and use them anywhere.</p><button class="btn pri" data-a="signin">Sign in or create an account</button></div>`}
+function setRender(){sheet(`<div class="stack"><h2 style="margin:0">Settings</h2>
+ ${keyCard()}${acctBlock()}
+ <div class="card"><b>Look</b><p class="small" style="margin:4px 0 12px">Pick a theme. Each one changes the colours and the charts.</p><button class="btn" data-a="skins">Choose theme</button></div>
+ <div class="card"><b>About you</b><p class="small" style="margin:4px 0 12px">What Claude knows about you when it plans.</p><div class="row"><button class="btn" data-a="me">Edit</button>${canRemind()?'<button class="btn" data-a="rem">Reminders</button>':''}</div></div>
+ <button type="button" class="btn ghost" data-a="close">Close</button></div>`)}
 function cloudCol(){let cb=null,eb=null;const pull=async()=>{try{const j=await api('docs');if(cb)cb({docs:j.docs.map(d=>({id:d.id,data:()=>d.data})),metadata:{fromCache:false}})}catch(e){if(eb)eb(e)}};
  setInterval(pull,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
  return{doc:id=>({set:d=>api('docs/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify(d)}),delete:()=>api('docs/'+encodeURIComponent(id),{method:'DELETE'})}),onSnapshot(f,e){cb=f;eb=e;pull();return()=>{cb=null}}}}
@@ -417,6 +434,7 @@ function examples(){return[
 const IC={home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
  goal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+ gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
  brush:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 22a10 10 0 1 1 10-10c0 2-1.5 3-3.5 3H16a2 2 0 0 0-1.4 3.4A2 2 0 0 1 12 22z"/></svg>',
  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
  arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>',
@@ -430,7 +448,7 @@ function render(){const r=route(),key=r.v+(r.id||'');
  if(key!==lastKey){m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter');lastKey=key}}
 const dotC=g=>`<span class="dot" style="background:${esc(g.color||COLORS[0])}"></span>`;
 function topBar(){const d=new Date(),h=d.getHours(),hi=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
- return`<div class="top"><button class="av" data-a="me" aria-label="About you">${esc((me.name||'You').trim().charAt(0).toUpperCase())}</button><div class="hi"><small>${hi}</small><b>Hi, ${esc(me.name||'there')}</b></div><button class="ib" data-a="skins" aria-label="Theme">${IC.brush}</button></div>`}
+ return`<div class="top"><button class="av" data-a="me" aria-label="About you">${esc((me.name||'You').trim().charAt(0).toUpperCase())}</button><div class="hi"><small>${hi}</small><b>Hi, ${esc(me.name||'there')}</b></div><button class="ib" data-a="skins" aria-label="Theme">${IC.brush}</button><button class="ib" data-a="settings" aria-label="Settings">${IC.gear}</button></div>`}
 function itemHTML(g,n,path,extra){const leaf=!hasK(n),dn=isDone(n),crumb=[g.title,...path.slice(-1).map(p=>p.t)].map(esc).join(' › ');
  return`<div class="item${dn?' done':''}">${leaf?`<input type="checkbox" class="ck" data-a="chk" data-id="${n.id}" ${dn?'checked':''} aria-label="Mark done">`:`<span class="cnt">${leaves(n).filter(x=>x.done).length}/${leaves(n).length}</span>`}
  <div class="tx"><b>${esc(n.t)}</b><small>${dotC(g)} ${crumb}${n.due?' · due '+fmtS(n.due):''}</small></div>${extra}</div>`}
@@ -512,12 +530,11 @@ function ring(p,first){const C=2*Math.PI*31;return`<div class="ring"><svg viewBo
 function goalCard(g,i){const pr=prog(g),[pc,pl]=pace(g),nx=nextStep(g),first=i===0;
  return`<a class="goal tap${first?' first':''}" href="#goal-${g.id}">${ring(pr.p,first)}<div style="flex:1"><div class="row" style="gap:8px"><h3 style="flex:1">${esc(g.title)}</h3><span class="chip ${first?'':pc}" style="padding:4px 10px;font-size:12px${first?';background:rgba(0,0,0,.14);color:inherit':''}">${pl}</span></div>
  <small>By ${fmt(g.deadline)}, ${left(g)} · ${pr.d} of ${pr.t} steps</small>${nx?`<small><b>Next:</b> ${esc(nx.t)}</small>`:''}</div></a>`}
-function vGoals(){if(!goals.length)return topBar()+empty()+acctCard();const hasEx=goals.some(g=>g.ex);
+function vGoals(){if(!goals.length)return topBar()+empty();const hasEx=goals.some(g=>g.ex);
  return`${topBar()}<div class="sec" style="margin-bottom:14px"><h2 style="margin:0;font-size:30px;font-weight:800">Your goals</h2><button class="btn pri" data-a="newgoal">New goal</button></div>
  ${goalList()}
  ${hasEx?'':'<p><button class="btn" data-a="examples">Add my two example goals</button></p>'}
  <div class="card" style="margin-top:18px"><b>What Claude knows about you</b><p class="small" style="margin:4px 0 12px">${me.about?esc(me.about):'<span class="mute">Nothing yet. Tap Edit and tell Claude about yourself.</span>'}<br><span class="mute">Hours a week: ${esc(me.hours)}</span></p>${canRemind()?'<button class="btn" data-a="rem" style="margin-left:8px">Reminders</button>':''}<button class="btn" data-a="me">Edit</button></div>
- ${acctCard()}
  <details class="card" style="margin-top:14px"><summary>Backup and restore</summary><div class="stack"><p class="small mute">Copy everything as text to keep somewhere safe, or paste a backup to restore it.</p><div class="row"><button class="btn" data-a="copy">Copy backup</button></div><textarea id="imp" placeholder="Paste a backup here" aria-label="Backup text"></textarea><button class="btn" data-a="import">Restore from pasted backup</button></div></details>
  <p class="small mute" style="margin-top:20px">Coming later: live web research, and reminders on your phone.</p>`}
 function strip(g){const s=pd(g.created),e=pd(g.deadline),span=Math.max(1,e-s),x=d=>Math.min(100,Math.max(0,(pd(d)-s)/span*100)),ex=expected(g)*100;
@@ -559,7 +576,7 @@ const ctxt=()=>`Today is ${WD[new Date().getDay()]} ${today()}. About the person
 function outline(n,d=0){return(n.kids||[]).slice().sort(byDue).map(k=>'  '.repeat(d)+'- '+k.t+(k.due?' (due '+k.due+')':'')+(isDone(k)?' [done]':'')+'\n'+outline(k,d+1)).join('')}
 function clean(items,depth,lo,hi){if(!Array.isArray(items)||depth>4)return[];return items.slice(0,8).filter(x=>x&&x.t).map(x=>{let due=/^\d{4}-\d{2}-\d{2}$/.test(x.due||'')?x.due:'';if(due&&due<lo)due=lo;if(due&&due>hi)due=hi;
  return{id:uid(),t:String(x.t).slice(0,160),due,note:String(x.note||'').slice(0,500),kids:clean(x.kids,depth+1,lo,due||hi)}})}
-function aiErr(e){if(e&&e.code==='no_key')return'Your server has no Claude API key yet. Add it with: npx wrangler secret put ANTHROPIC_API_KEY';if(e&&e.code==='bad_pass')return'Please sign in again.';if(e&&e.code==='bad_key')return'Your server rejected its Claude API key. Set it again with: npx wrangler secret put ANTHROPIC_API_KEY';if(e&&e.code==='refused')return'Claude declined this one. Try rewording the goal.';if(e&&e.code==='bad_json')return'Claude answered in the wrong format. Try again.';const m=e&&e.code==='rate_limited'?'Claude is busy. Try again in a minute.':e&&e.code==='not_granted'?'Claude is not allowed on this page right now.':'Claude could not finish that. Try again.';return m}
+function aiErr(e){if(e&&e.code==='no_key')return'Add your Claude API key first: tap the gear, then Claude API key.';if(e&&e.code==='bad_pass')return'Please sign in again.';if(e&&e.code==='bad_key')return'Anthropic did not accept your Claude API key. Check it under the gear, Claude API key.';if(e&&e.code==='refused')return'Claude declined this one. Try rewording the goal.';if(e&&e.code==='bad_json')return'Claude answered in the wrong format. Try again.';const m=e&&e.code==='rate_limited'?'Claude is busy. Try again in a minute.':e&&e.code==='not_granted'?'Claude is not allowed on this page right now.':'Claude could not finish that. Try again.';return m}
 async function aiBreak(id){const f=find(id);if(!f||!AI)return;const g=f.g,isG=f.depth===0,lvl=isG?1:f.depth+1;
  const lo=today(),hi=isG?g.deadline:(f.n.due||g.deadline);
  const levels=LV.slice(lvl-1).map(s=>s.toLowerCase()).join(' > ');
@@ -750,6 +767,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(e.
  if(a==='day'){selDay=selDay===b.dataset.d||b.dataset.d===today()?null:b.dataset.d;render();return}
  if(a==='qag'){qaGoal=id;document.querySelectorAll('.chip[data-a=qag]').forEach(x=>x.classList.toggle('on',x===b));const hi=$('#qa [name=g]');if(hi)hi.value=id;return}
  if(a==='me')return meSheet();
+ if(a==='settings')return settingsSheet();
+ if(a==='keyrm'){api('settings/key',{method:'DELETE'}).then(()=>{toast('Your key was removed');settingsSheet()},er=>toast(er.message));return}
  if(a==='pw')return pwSheet();
  if(a==='logout'){doLogout();return}
  if(a==='signin'){authMode='in';lsSet('gs-local',null);showAuth();return}
@@ -786,6 +805,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(e.
 document.addEventListener('change',e=>{const c=e.target;if(c.dataset&&c.dataset.a==='chk'){const f=find(c.dataset.id);if(!f)return;f.n.done=c.checked;if(c.checked)f.n.doneAt=today();else delete f.n.doneAt;if(c.checked)burst(c);save(f.g);setTimeout(render,c.checked?260:0);if(c.checked){const gp=prog(f.g);toast(gp.d+' of '+gp.t+' steps done on '+f.g.title)}}});
 document.addEventListener('submit',e=>{e.preventDefault();const fm=e.target,v=Object.fromEntries(new FormData(fm));
  if(fm.id==='authf'){doAuth(v);return}
+ if(fm.id==='keyf'){const b=fm.querySelector('.pri');if(b){b.disabled=true;b.textContent='Checking…'}api('settings/key',{method:'PUT',body:JSON.stringify({key:v.key})}).then(()=>{toast('Key saved. Claude is on.');AI=cloudAI();settingsSheet();soft()},er=>{toast(er.message);settingsSheet()});return}
  if(fm.id==='pwf'){api('auth/password',{method:'POST',body:JSON.stringify(v)}).then(()=>{shut();toast('Password changed. Other devices were signed out.')},er=>pwSheet(er.message));return}
  if(fm.id==='gf'){const id=fm.dataset.id;if(id){const g=goals.find(x=>x.id===id);Object.assign(g,{title:v.title.trim(),why:v.why.trim(),deadline:v.deadline,color:v.color});save(g)}
   else{const g={id:uid(),order:Date.now(),title:v.title.trim(),why:v.why.trim(),deadline:v.deadline,color:v.color,created:today(),kids:[]};goals.push(g);save(g);location.hash='goal-'+g.id}

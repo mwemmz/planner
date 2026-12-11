@@ -29,7 +29,7 @@ const call = async (e, path, opt = {}, token) =>
 test("ping is public and reports what is configured", async () => {
   const r = await worker.fetch(new Request("http://x/api/ping"), env());
   assert.equal(r.status, 200);
-  assert.deepEqual(await r.json(), { ok: true, ai: false, db: true, accounts: true });
+  assert.deepEqual(await r.json(), { ok: true, ai: false, db: true, accounts: true, ownKeys: false });
 });
 
 test("non-api paths are served from static assets", async () => {
@@ -159,4 +159,59 @@ test("goals saved before accounts existed go to the first person who signs up", 
   const second = await login(e, "second@example.com");
   assert.equal((await (await call(e, "/api/docs", {}, first)).json()).docs.length, 1);
   assert.equal((await (await call(e, "/api/docs", {}, second)).json()).docs.length, 0);
+});
+
+const GOOD_KEY = "sk-ant-api03-" + "a".repeat(40) + "WXYZ";
+async function withFetch(status, fn) {
+  const real = globalThis.fetch;
+  const seen = [];
+  globalThis.fetch = async (url, init) => { seen.push([String(url), init]); return new Response("{}", { status }); };
+  try { return await fn(seen); } finally { globalThis.fetch = real; }
+}
+const put = (e, body, token) => call(e, "/api/settings/key", { method: "PUT", body: JSON.stringify(body) }, token);
+
+test("saving your own Claude key needs the SETTINGS_KEY secret", async () => {
+  const e = env();
+  const s = await (await call(e, "/api/settings")).json();
+  assert.equal(s.canStore, false);
+  assert.equal((await put(e, { key: GOOD_KEY })).status, 503);
+});
+
+test("your key is checked, stored encrypted, shown only as its last 4, and can be removed", async () => {
+  const e = env({ SETTINGS_KEY: "a-long-random-secret-for-tests" });
+  assert.equal((await put(e, { key: "hello" })).status, 400);
+  await withFetch(401, async () => assert.equal((await put(e, { key: GOOD_KEY })).status, 400)); // Anthropic says no
+  await withFetch(200, async (seen) => {
+    assert.equal((await put(e, { key: GOOD_KEY })).status, 200);
+    assert.equal(seen[0][1].headers["x-api-key"], GOOD_KEY);
+  });
+  const stored = await e.DB.prepare("SELECT * FROM user_keys").first();
+  assert.ok(!JSON.stringify(stored).includes(GOOD_KEY));
+  assert.equal(stored.last4, "WXYZ");
+  const s = await (await call(e, "/api/settings")).json();
+  assert.deepEqual(s.ownKey, { last4: "WXYZ" });
+  assert.ok(!JSON.stringify(s).includes("sk-ant"));
+  assert.equal((await call(e, "/api/settings/key", { method: "DELETE" })).status, 200);
+  assert.equal((await (await call(e, "/api/settings")).json()).ownKey, null);
+});
+
+test("Claude calls use the person's own key, and nobody else's", async () => {
+  const e = env({ SETTINGS_KEY: "a-long-random-secret-for-tests" });
+  const ann = await login(e, "ann@example.com"), bob = await login(e, "bob@example.com");
+  await withFetch(200, async () => { await put(e, { key: GOOD_KEY }, ann); });
+  // Ann has a key, so the "no key" answer is gone for her (the call then fails only because the test has no network); Bob still has none.
+  const bobRes = await call(e, "/api/ai", { method: "POST", body: JSON.stringify({ prompt: "hi" }) }, bob);
+  assert.equal(bobRes.status, 503);
+  assert.equal((await bobRes.json()).error, "no_key");
+  const { keyFor } = await import("../src/settings.js");
+  const annId = (await e.DB.prepare("SELECT id FROM users WHERE email='ann@example.com'").first()).id;
+  const bobId = (await e.DB.prepare("SELECT id FROM users WHERE email='bob@example.com'").first()).id;
+  assert.equal((await keyFor(e, annId)).key, GOOD_KEY);
+  assert.equal((await keyFor(e, bobId)).key, null);
+});
+
+test("without your own key the server's key is used", async () => {
+  const e = env({ ANTHROPIC_API_KEY: "sk-ant-server", SETTINGS_KEY: "a-long-random-secret-for-tests" });
+  const { keyFor } = await import("../src/settings.js");
+  assert.equal((await keyFor(e, "someone")).key, "sk-ant-server");
 });

@@ -4,6 +4,7 @@
 // /api/ai     asks Claude; the Anthropic key stays here as a secret and never reaches the browser
 import Anthropic from "@anthropic-ai/sdk";
 import { authenticate, signup, login, logout, changePassword, purgeExpired } from "./auth.js";
+import { keyFor, getSettings, saveKey, removeKey } from "./settings.js";
 import { buildDigest, loadGoals, runReminders, sendPush, localParts } from "./reminders.js";
 
 const json = (body, status = 200) =>
@@ -78,12 +79,14 @@ async function digest(env, uid) {
   return json(buildDigest(await loadGoals(env, uid), new Date(), (row && row.tz) || "Africa/Lusaka"));
 }
 
-async function ai(request, env) {
+async function ai(request, env, uid) {
   if (request.method !== "POST") return json({ error: "method not allowed" }, 405);
-  if (!env.ANTHROPIC_API_KEY) return json({ error: "no_key", message: "The server has no ANTHROPIC_API_KEY secret yet." }, 503);
+  const { key, broken } = await keyFor(env, uid);
+  if (broken) return json({ error: "bad_key", message: "Your saved key can't be read any more. Save it again in Settings." }, 502);
+  if (!key) return json({ error: "no_key", message: "Add your Claude API key in Settings (the gear)." }, 503);
   const { prompt, effort } = await request.json();
   if (typeof prompt !== "string" || !prompt || prompt.length > 60000) return json({ error: "bad prompt" }, 400);
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  const client = new Anthropic({ apiKey: key });
   try {
     const msg = await client.beta.messages.create({
       model: env.CLAUDE_MODEL || "claude-opus-5-5",
@@ -100,7 +103,7 @@ async function ai(request, env) {
     return json({ text, truncated: msg.stop_reason === "max_tokens" });
   } catch (err) {
     if (err instanceof Anthropic.RateLimitError) return json({ error: "rate_limited" }, 429);
-    if (err instanceof Anthropic.AuthenticationError) return json({ error: "bad_key", message: "The ANTHROPIC_API_KEY secret was rejected." }, 502);
+    if (err instanceof Anthropic.AuthenticationError) return json({ error: "bad_key", message: "Anthropic rejected the Claude API key. Check it in Settings." }, 502);
     if (err instanceof Anthropic.APIError) {
       console.error(JSON.stringify({ event: "ai_error", status: err.status, message: err.message }));
       return json({ error: "api_error" }, 502);
@@ -113,7 +116,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
-    if (url.pathname === "/api/ping") return json({ ok: true, ai: !!env.ANTHROPIC_API_KEY, db: !!env.DB, accounts: true });
+    if (url.pathname === "/api/ping") return json({ ok: true, ai: !!env.ANTHROPIC_API_KEY, db: !!env.DB, accounts: true, ownKeys: !!env.SETTINGS_KEY });
     try {
       // Sign up and log in need no token; everything after this line needs a logged-in account.
       if (url.pathname === "/api/auth/signup" && request.method === "POST") return reply(await signup(await readJson(request), env));
@@ -124,7 +127,10 @@ export default {
       if (url.pathname === "/api/auth/logout" && request.method === "POST") return reply(await logout(auth, env));
       if (url.pathname === "/api/auth/password" && request.method === "POST") return reply(await changePassword(auth, await readJson(request), env));
       const uid = auth.user.id;
-      if (url.pathname === "/api/ai") return await ai(request, env);
+      if (url.pathname === "/api/ai") return await ai(request, env, uid);
+      if (url.pathname === "/api/settings" && request.method === "GET") return reply(await getSettings(env, uid));
+      if (url.pathname === "/api/settings/key" && request.method === "PUT") return reply(await saveKey(env, uid, await readJson(request)));
+      if (url.pathname === "/api/settings/key" && request.method === "DELETE") return reply(await removeKey(env, uid));
       if (url.pathname === "/api/digest" && request.method === "GET") return await digest(env, uid);
       const pm = url.pathname.match(/^\/api\/push(?:\/(test))?$/);
       if (pm) return await push(request, env, uid, pm[1]);
