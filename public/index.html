@@ -262,6 +262,50 @@ table.gt{width:100%;border-collapse:collapse;font-size:15px}.gt th{text-align:le
 [data-skin=chill] .day{border-radius:20px}
 @media(max-width:600px){.cc{flex-basis:84%}.sgrid .dk b{font-size:36px}}
 .gbox{background:var(--s1);border-radius:var(--rC);padding:16px}.gl2{margin:0;padding-left:20px}.gl2 li{margin:5px 0}.gbox h3{font-size:16px;font-weight:800}
+
+/* ---------- bigger screens ---------- */
+.dko,.dkn,.nav .dkn,.nav .dkl{display:none}
+.stats4{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:6px 0 20px}
+.sc4{display:flex;flex-direction:column;gap:2px;padding:18px 20px;border-radius:var(--rC);background:var(--s1);position:relative;overflow:hidden;transition:transform .2s var(--ease),box-shadow .2s}
+.sc4 b{font-size:clamp(34px,3.2vw,48px);font-weight:800;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
+.sc4 span{color:var(--mute);font-weight:600;font-size:14px}
+.sc4 em{font-style:normal;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--s2);color:var(--ink);align-self:flex-start;margin-top:8px}
+.sc4.warn b,.sc4.warn em{color:var(--warn)}
+.sc4.acc{background:var(--acc);color:var(--accInk)}.sc4.acc span{color:inherit;opacity:.75}.sc4.acc em{background:rgba(0,0,0,.16);color:var(--accInk)}
+.sc4 svg.spk{position:absolute;right:14px;top:14px;width:46px;height:46px;opacity:.9}
+.dash,.gdash{display:block}
+.brand{width:44px;height:44px;border-radius:14px;background:var(--acc);color:var(--accInk);font-weight:800;align-items:center;justify-content:center;margin-bottom:10px}
+.nav .spacer{flex:1}
+.wkc .bc:hover i,.wkc .bc:focus-visible i{filter:brightness(1.18)}
+.wkc .bc.sel i{outline:2px solid var(--ink);outline-offset:2px}
+.tl{margin-top:12px}.tl h3{font-size:16px;margin:0 0 8px}
+@media(min-width:700px) and (max-width:1023px){main{max-width:880px}}
+@media(min-width:1024px){
+ main{max-width:1520px;margin:0 auto;padding:30px 52px 64px 150px}
+ .dko{display:block}.stats4.dko{display:grid}.dkn,.nav .dkn{display:flex}.nav .dkl{display:block}
+ .nav,[data-skin] .nav{left:0;top:0;bottom:0;right:auto;transform:none;width:98px;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;padding:22px 0 20px;border-radius:0 30px 30px 0;box-shadow:none;border:0;border-right:1px solid var(--line);background:var(--navBg)}
+ .nav a,.nav button,[data-skin] .nav a,[data-skin] .nav button{flex-direction:column;gap:5px;height:auto;width:74px;padding:12px 0;border-radius:18px;font-size:12px;justify-content:center}
+ .nav a span,.nav a:not(.on) span{display:block}
+ .nav .on,[data-skin] .nav .on{background:var(--acc)!important;color:var(--accInk)!important}
+ .nav .plus,[data-skin] .nav .plus{width:58px;height:58px;padding:0;margin:8px 0;border-radius:50%;box-shadow:none;background:#fff;color:#111}
+ .nav a:hover:not(.on),.nav button:hover:not(.plus){background:rgba(255,255,255,.07);color:#fff}
+ .toast{left:calc(50% + 49px)}
+ .dash{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:22px 26px;align-items:start}
+ .dash>div>.card,.dash>div>.list{margin-top:0}
+ .dc2{position:sticky;top:24px}
+ .gdash{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:0 28px;grid-template-areas:"a b" "c b";align-items:start}
+ .ga{grid-area:a}.gb2{grid-area:b;position:sticky;top:24px}.gc{grid-area:c}
+ .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+ .gl-wrap>.stack{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px}.gl-wrap>.stack>*+*{margin-top:0}
+ .card,.goal,.sc4,.ncard,.sc,.item{transition:transform .22s var(--ease),box-shadow .22s,background .2s}
+ @media (hover:hover){.sc4:hover,.goal:hover,.ncard:hover,.sc:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(0,0,0,.28)}.card.tap:hover{transform:translateY(-2px)}}
+ h2{margin-top:32px}
+ .top{margin-bottom:22px}
+ .week{max-width:760px}
+ .dash .week{max-width:none}
+}
+@media(min-width:1024px) and (max-width:1279px){.stats4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1700px){main{padding-left:170px}.dash{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
 </style></head><body>
 <main id="main"></main>
 <nav class="nav" id="nav" aria-label="Main"></nav>
@@ -447,9 +491,9 @@ const IC={home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 function route(){const h=location.hash.slice(1);if(h.startsWith('goal-')&&goals.find(g=>g.id===h.slice(5)))return{v:'goal',id:h.slice(5)};return{v:h==='goals'||h.startsWith('goal-')?'goals':'today'}}
 let lastKey='',selDay=null,qaGoal=null;
 function render(){const r=route(),key=r.v+(r.id||'');
- $('#nav').innerHTML=`<a href="#today" class="tap${r.v==='today'?' on':''}" aria-label="Today">${IC.home}<span>Today</span></a><a href="#goals" class="tap${r.v!=='today'?' on':''}" aria-label="Goals">${IC.goal}<span>Goals</span></a><button class="plus" data-a="plus" aria-label="Add">${IC.plus}</button><button data-a="skins" aria-label="Theme">${IC.brush}</button>`;
+ $('#nav').innerHTML=`<div class="brand dkn" aria-hidden="true">GS</div><a href="#today" class="tap${r.v==='today'?' on':''}" aria-label="Today">${IC.home}<span>Today</span></a><a href="#goals" class="tap${r.v!=='today'?' on':''}" aria-label="Goals">${IC.goal}<span>Goals</span></a><button class="plus" data-a="plus" aria-label="Add">${IC.plus}</button><button data-a="skins" aria-label="Theme">${IC.brush}<span class="dkl">Theme</span></button><i class="spacer dkn"></i><button class="dkn" data-a="settings" aria-label="Settings">${IC.gear}<span>Settings</span></button>`;
  const m=$('#main');m.innerHTML=(r.v==='today'?vToday():r.v==='goals'?vGoals():vGoal(goals.find(g=>g.id===r.id)))+`<p class="status" id="status">${esc(stText)}</p>`;
- if(key!==lastKey){m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter');lastKey=key}}
+ const changed=key!==lastKey;if(changed){m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter');lastKey=key}countUp(changed)}
 const dotC=g=>`<span class="dot" style="background:${esc(g.color||COLORS[0])}"></span>`;
 function topBar(){const d=new Date(),h=d.getHours(),hi=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
  return`<div class="top"><button class="av" data-a="me" aria-label="About you">${esc((me.name||'You').trim().charAt(0).toUpperCase())}</button><div class="hi"><small>${hi}</small><b>Hi, ${esc(me.name||'there')}</b></div><button class="ib" data-a="skins" aria-label="Theme">${IC.brush}</button><button class="ib" data-a="settings" aria-label="Settings">${IC.gear}</button></div>`}
@@ -465,6 +509,25 @@ function weekHTML(){const t=today(),base=pd(t);base.setDate(base.getDate()-(base
  return`<div class="week">${h}</div>${panel}`}
 function gauge(p,n,l){const C=2*Math.PI*50,L=C*.75;
  return`<div class="gauge"><div class="gw"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--s2)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${L} ${C}" transform="rotate(135 60 60)"/><circle class="arc" cx="60" cy="60" r="50" fill="none" stroke="var(--acc)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${Math.max(.001,L*p)} ${C}" transform="rotate(135 60 60)"/></svg><div class="n">${n}</div><div class="l">${l}</div></div></div>`}
+
+/* ---------- bigger screens: stat strip, week chart, overview, count-up ---------- */
+function overallProg(){let d=0,t=0;goals.forEach(g=>{const p=prog(g);d+=p.d;t+=p.t});return{d,t,p:t?d/t:0}}
+function statStrip(){const o=overallProg(),tc=todayCount();let over=0;goals.forEach(g=>walk(g,n=>{if(!hasK(n)&&!n.done&&n.due&&n.due<today())over++}));
+ const spk=`<svg class="spk" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="18" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="6"/><circle cx="23" cy="23" r="18" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-dasharray="${Math.max(.01,o.p*113)} 113" transform="rotate(-90 23 23)"/></svg>`;
+ const nd=goals.map(g=>g.deadline).filter(Boolean).sort()[0];
+ return`<div class="stats4 dko"><div class="sc4 acc">${spk}<span>Plan done</span><b data-cu="${Math.round(o.p*100)}" data-sfx="%">${Math.round(o.p*100)}%</b><em>${o.d} of ${o.t} steps</em></div>
+ <div class="sc4"><span>Done today</span><b data-cu="${tc.dn}">${tc.dn}</b><em>${tc.tot} planned</em></div>
+ <div class="sc4${over?' warn':''}"><span>Overdue</span><b data-cu="${over}">${over}</b><em>${over?'Catch up first':'All clear'}</em></div>
+ <div class="sc4"><span>Goals</span><b data-cu="${goals.length}">${goals.length}</b><em>${nd?'Next deadline '+fmtS(nd):'Add a goal'}</em></div></div>`}
+function weekChart(){const w=weekDone(),mx=Math.max(1,...w.map(x=>x[1])),sum=w.reduce((a,x)=>a+x[1],0),t=today();
+ return`<div class="card wkc"><div class="sec"><b>Done this week</b><span class="mute small">tap a day to see what is due</span></div><div class="big" style="font-size:40px;font-weight:800">${sum} <small class="mute" style="font-size:15px;font-weight:600">tasks</small></div><div class="bars">${w.map(([d,n])=>`<button class="bc${d===t?' now':''}${d===selDay?' sel':''}" data-a="day" data-d="${d}" title="${fmt(d)}: ${n} done" aria-label="${fmt(d)}, ${n} done"><em>${n||''}</em><i style="height:${Math.max(6,n/mx*100)}%"></i><span>${WD[pd(d).getDay()].slice(0,1)}</span></button>`).join('')}</div></div>`}
+function timelineAll(){return goals.length?`<div class="tl"><div class="sec"><b style="font-size:18px">Timeline</b><span class="mute small">tap a bar to open it</span></div>${goals.map(g=>`<h3>${dotC(g)} ${esc(g.title)}</h3>${gantt(g)}`).join('')}</div>`:''}
+function nextUp(g){const out=[];walk(g,(n,p)=>{if(!hasK(n)&&!isDone(n))out.push([n,p])});out.sort((a,b)=>byDue(a[0],b[0]));
+ return`<div class="card" style="margin-top:14px"><div class="sec"><b>Next up</b><span class="mute small">in date order</span></div>${out.length?`<div class="list" style="padding:0">${out.slice(0,5).map(([n,p])=>itemHTML(g,n,p,`<button class="btn mini" data-a="pin" data-id="${n.id}">Do today</button>`)).join('')}</div>`:'<p class="mute small" style="margin:8px 0 0">Nothing left to do. Add steps below the breakdown.</p>'}</div>`}
+let cuKey='';
+function countUp(force){const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ document.querySelectorAll('[data-cu]').forEach(el=>{const to=+el.dataset.cu,sfx=el.dataset.sfx||'';if(reduce||!force||to<=0){el.textContent=to+sfx;return}
+  const t0=performance.now(),step=t=>{const k=Math.min(1,(t-t0)/650);el.textContent=Math.round(to*(1-Math.pow(1-k,3)))+sfx;if(k<1&&el.isConnected)requestAnimationFrame(step)};requestAnimationFrame(step)})}
 function vToday(){const t=today(),items=[],late=[],week=[];
  goals.forEach(g=>walk(g,(n,path)=>{if(n.day===t)items.push([g,n,path]);else if(n.day&&n.day<t&&!isDone(n))late.push([g,n,path]);
   else if((path.length>=2||!hasK(n))&&!isDone(n)&&n.due&&days(t,n.due)<=7)week.push([g,n,path])}));
@@ -472,7 +535,7 @@ function vToday(){const t=today(),items=[],late=[],week=[];
  if(!goals.length)return topBar()+empty();
  let over=0;goals.forEach(g=>walk(g,n=>{if(!hasK(n)&&!n.done&&n.due&&n.due<t)over++}));
  if(!qaGoal||!goals.find(g=>g.id===qaGoal))qaGoal=goals[0].id;
- return`${topBar()}${weekHTML()}${focusHTML(fo,items.length)}
+ return`${topBar()}${weekHTML()}${statStrip()}<div class="dash"><div class="dc1">${focusHTML(fo,items.length)}
  ${todayFig({dn,tot:items.length,week:week.length,over,fo})}
  ${coachHTML()}
  <div class="sec"><h2>Today's list</h2></div>
@@ -480,7 +543,9 @@ function vToday(){const t=today(),items=[],late=[],week=[];
  <form class="qa" id="qa"><input name="t" placeholder="Add a task for today" aria-label="Task" required><input type="hidden" name="g" value="${qaGoal}"><button class="ib" aria-label="Add task">${IC.plus}</button></form>
  <div class="chips" role="group" aria-label="Goal for the new task">${goals.map(g=>`<button type="button" class="chip${g.id===qaGoal?' on':''}" data-a="qag" data-id="${g.id}">${dotC(g)} ${esc(g.title)}</button>`).join('')}</div>
  ${late.length?`<h2>Carried over</h2><div class="list">${late.map(([g,n,p])=>itemHTML(g,n,p,`<button class="btn mini" data-a="pin" data-id="${n.id}">Move to today</button>`)).join('')}</div>`:''}
- <h2>Due within a week</h2>${week.length?`<div class="list">${week.map(([g,n,p])=>itemHTML(g,n,p,`<button class="btn mini" data-a="pin" data-id="${n.id}">Do today</button>`)).join('')}</div>`:'<p class="mute">No weekly steps due soon. Break a goal down to fill this list.</p>'}`}
+ </div><div class="dc2"><h2 style="margin-top:0">Due within a week</h2>${week.length?`<div class="list">${week.map(([g,n,p])=>itemHTML(g,n,p,`<button class="btn mini" data-a="pin" data-id="${n.id}">Do today</button>`)).join('')}</div>`:'<p class="mute">No weekly steps due soon. Break a goal down to fill this list.</p>'}
+ <div class="dko" style="margin-top:22px">${weekChart()}<div class="sec"><h2>Your goals</h2></div><div class="gl-wrap">${goalList()}</div></div></div></div>
+ <div class="dko">${timelineAll()}</div>`}
 /* ---------- figure kit: each theme brings its reference's shapes, not just colours ---------- */
 const KIT={ember:{today:'ring',hero:'notch',list:'rings',goal:'gantt'},volt:{today:'semi',hero:'pill',list:'carousel',goal:'semi'},peach:{today:'tiles',hero:'notch',list:'rings',goal:'route'},
  cocoa:{today:'stack',hero:'ringhero',list:'blocks',goal:'stack'},honey:{today:'grid',hero:'balance',list:'score',goal:'grid'},mint:{today:'bars',hero:'notch',list:'notch',goal:'bars'},
@@ -536,11 +601,11 @@ function goalCard(g,i){const pr=prog(g),[pc,pl]=pace(g),nx=nextStep(g),first=i==
  <small>By ${fmt(g.deadline)}, ${left(g)} · ${pr.d} of ${pr.t} steps</small>${nx?`<small><b>Next:</b> ${esc(nx.t)}</small>`:''}</div></a>`}
 function vGoals(){if(!goals.length)return topBar()+empty();const hasEx=goals.some(g=>g.ex);
  return`${topBar()}<div class="sec" style="margin-bottom:14px"><h2 style="margin:0;font-size:30px;font-weight:800">Your goals</h2><button class="btn pri" data-a="newgoal">New goal</button></div>
- ${goalList()}
+ ${statStrip()}<div class="gl-wrap">${goalList()}</div>
  ${hasEx?'':'<p><button class="btn" data-a="examples">Add my two example goals</button></p>'}
- <div class="card" style="margin-top:18px"><b>What the Scheme knows about you</b><p class="small" style="margin:4px 0 12px">${me.about?esc(me.about):'<span class="mute">Nothing yet. Tap Edit and tell the Scheme about yourself.</span>'}<br><span class="mute">Hours a week: ${esc(me.hours)}</span></p>${canRemind()?'<button class="btn" data-a="rem" style="margin-left:8px">Reminders</button>':''}<button class="btn" data-a="me">Edit</button></div>
- <details class="card" style="margin-top:14px"><summary>Backup and restore</summary><div class="stack"><p class="small mute">Copy everything as text to keep somewhere safe, or paste a backup to restore it.</p><div class="row"><button class="btn" data-a="copy">Copy backup</button></div><textarea id="imp" placeholder="Paste a backup here" aria-label="Backup text"></textarea><button class="btn" data-a="import">Restore from pasted backup</button></div></details>
- <p class="small mute" style="margin-top:20px">Coming later: live web research, and reminders on your phone.</p>`}
+ <div class="pair"><div class="card" style="margin-top:18px"><b>What the Scheme knows about you</b><p class="small" style="margin:4px 0 12px">${me.about?esc(me.about):'<span class="mute">Nothing yet. Tap Edit and tell the Scheme about yourself.</span>'}<br><span class="mute">Hours a week: ${esc(me.hours)}</span></p>${canRemind()?'<button class="btn" data-a="rem" style="margin-left:8px">Reminders</button>':''}<button class="btn" data-a="me">Edit</button></div>
+ <details class="card" style="margin-top:18px"><summary>Backup and restore</summary><div class="stack"><p class="small mute">Copy everything as text to keep somewhere safe, or paste a backup to restore it.</p><div class="row"><button class="btn" data-a="copy">Copy backup</button></div><textarea id="imp" placeholder="Paste a backup here" aria-label="Backup text"></textarea><button class="btn" data-a="import">Restore from pasted backup</button></div></details></div>
+ <p class="small mute" style="margin-top:20px">Coming later: live web research.</p>`}
 function strip(g){const s=pd(g.created),e=pd(g.deadline),span=Math.max(1,e-s),x=d=>Math.min(100,Math.max(0,(pd(d)-s)/span*100)),ex=expected(g)*100;
  const ms=[...(g.kids||[])].sort(byDue);
  return`<div class="route" aria-label="Route from start to deadline"><div class="ln"></div><div class="gone" style="width:${ex}%"></div>
@@ -558,14 +623,14 @@ function vGoal(g){const pr=prog(g),[pc,pl]=pace(g),ms=[...(g.kids||[])].sort(byD
  const def=first?ds(new Date(pd(first.due||g.deadline).getFullYear(),pd(first.due||g.deadline).getMonth()-3,pd(first.due||g.deadline).getDate())):g.deadline;
  return`<div class="top"><a class="ib tap" href="#goals" aria-label="All goals">${IC.back}</a><div class="hi"><small>Goal</small><b style="font-size:18px">${fmt(g.deadline)}</b></div><button class="btn" data-a="editgoal" data-id="${g.id}">Edit</button></div>
  <h2 style="margin:0;font-size:clamp(30px,7vw,42px);font-weight:800">${dotC(g)} ${esc(g.title)}</h2><p class="mute" style="margin:8px 0 0">${esc(g.why)}</p>
- ${goalFig(g)}
+ <div class="gdash"><div class="ga">${goalFig(g)}
  ${['gantt','route'].includes(kit().goal)?`<div class="kpis"><div><span>Done</span><b class="big">${Math.round(pr.p*100)}%</b></div><div><span>Steps</span><b class="big">${pr.d}/${pr.t}</b></div><div><span>${left(g)}</span><b class="chip ${pc}" style="font-size:16px;margin-top:6px">${pl}</b></div></div>`:''}
  ${g.brief?`<details class="card" style="margin-top:14px"><summary>The Scheme's research notes</summary><p style="white-space:pre-wrap;margin-top:0">${esc(g.brief)}</p></details>`:''}
- ${aiPanel(g)}
+ </div><div class="gb2">${aiPanel(g)}${nextUp(g)}</div><div class="gc">
  <h2>Breakdown</h2><ol class="tree">${ms.map((m,i)=>nodeHTML(m,1,g,i+1)).join('')}</ol>
  <form class="back" id="back" data-id="${g.id}"><b>Work backwards</b><p style="margin:4px 0 10px">${first?`What has to be true before <b>${esc(first.t)}</b>${first.due?' ('+fmt(first.due)+')':''}?`:`Picture the day you reach <b>${esc(g.title)}</b>. What must already be true just before it?`}</p>
  <div class="f"><input name="t" placeholder="Something that must be done or true" aria-label="Milestone" required><input type="date" name="due" value="${def<today()?today():def}" aria-label="Due date"><button class="btn pri">Add milestone</button></div>
- <p class="small mute" style="margin:8px 0 0">Keep going until you reach this month. Then tap a milestone to split it into months, and a month into weeks.</p></form>`}
+ <p class="small mute" style="margin:8px 0 0">Keep going until you reach this month. Then tap a milestone to split it into months, and a month into weeks.</p></form></div></div>`}
 
 /* ---------- the Scheme: plans and coaching through the page's built-in AI (no API key) ---------- */
 let AI=null,aiCtl=null,coach=null,draft=null;
