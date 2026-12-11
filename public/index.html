@@ -306,6 +306,39 @@ table.gt{width:100%;border-collapse:collapse;font-size:15px}.gt th{text-align:le
 }
 @media(min-width:1024px) and (max-width:1279px){.stats4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1700px){main{padding-left:170px}.dash{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
+
+/* dial gauge, bento panel, journey map */
+.dial{position:relative;width:100%;max-width:250px;margin:0 auto}.dial svg{display:block;width:100%;height:auto}
+.dial .tk{stroke:var(--s3);stroke-width:3.2;stroke-linecap:round}
+.dial .tk.on{stroke:var(--acc);animation:tkin .45s var(--ease) both;animation-delay:calc(var(--i)*14ms)}
+@keyframes tkin{from{opacity:0;stroke-width:0}to{opacity:1;stroke-width:3.2}}
+.dial .knob{fill:var(--ink);stroke:var(--bg);stroke-width:3}
+.dial .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+.dial .mid b{font-size:clamp(34px,3vw,46px);font-weight:800;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.dial .mid span{color:var(--mute);font-size:13px;font-weight:600;margin-top:4px}
+.dials{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}.dials .dial .mid b{font-size:30px}
+.bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:8px 0 22px}
+.bento>.bt-dial{grid-row:span 2;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.bento>.bt-week{grid-column:span 2;grid-row:span 2}.bento>.bt-week>.card{height:100%;margin:0}
+.bt-cd b{font-size:clamp(42px,4vw,60px);font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.bt-cd .tb{height:8px;border-radius:999px;background:var(--s2);margin-top:12px;overflow:hidden}.bt-cd .tb i{display:block;height:100%;background:var(--acc);border-radius:inherit}
+.bt-pace .pr{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-top:12px}.bt-pace .pr span{font-size:13px;font-weight:600;display:flex;justify-content:space-between;gap:8px}.bt-pace .pr em{font-style:normal;color:var(--mute)}
+.bt-pace .pb2{position:relative;height:10px;border-radius:999px;background:var(--s2)}.bt-pace .pb2 i{position:absolute;left:0;top:0;bottom:0;border-radius:inherit;background:var(--acc)}.bt-pace .pb2 u{position:absolute;top:-4px;bottom:-4px;width:3px;border-radius:2px;background:var(--ink);text-decoration:none}
+.jmap{padding:10px 12px 8px}.jmap svg{display:block;width:100%;height:auto;overflow:visible}
+.jmap .ln{fill:none;stroke:var(--s3);stroke-width:5;stroke-linecap:round;stroke-dasharray:1 11}
+.jmap .go{fill:none;stroke:var(--acc);stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.jmap .ct{fill:none;stroke:var(--line);stroke-width:1.5}
+.jmap .pn{cursor:pointer;outline:none}.jmap .pn circle{fill:var(--s1);stroke:var(--ink);stroke-width:2.5;transition:transform .2s var(--ease)}
+.jmap .pn text{font:800 12px Urbanist,sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.jmap .pn.d circle{fill:var(--acc);stroke:var(--acc)}.jmap .pn.d text{fill:var(--accInk)}
+.jmap .pn:hover circle,.jmap .pn:focus-visible circle{transform:scale(1.18)}.jmap .pn circle{transform-box:fill-box;transform-origin:center}
+.jmap .pn.nx circle{stroke:var(--acc);stroke-width:3.5}
+.jmap .lab{font:700 12px Urbanist,sans-serif;fill:var(--ink);text-anchor:middle}.jmap .sub{font:600 11px Urbanist,sans-serif;fill:var(--mute);text-anchor:middle}
+.jmap .you circle.c{fill:var(--acc)}.jmap .you circle.r{fill:none;stroke:var(--acc);stroke-width:2;transform-box:fill-box;transform-origin:center;animation:ping 2.2s ease-out infinite}
+@keyframes ping{from{transform:scale(1);opacity:.8}to{transform:scale(2.6);opacity:0}}
+.jmaps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:600px){.jmap .lab{font-size:19px}.jmap .sub{font-size:17px}.jmap .pn text{font-size:17px}.jmap .pn circle{r:19px}.jmap .you circle.c,.jmap .you circle.r{r:11px}.jmap .go{stroke-width:8}.jmap .ln{stroke-width:7}}
+@media(max-width:1279px){.bento{grid-template-columns:repeat(2,minmax(0,1fr))}.bento>.bt-week{grid-column:span 2;grid-row:auto}.bento>.bt-dial{grid-row:auto}.jmaps{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <main id="main"></main>
 <nav class="nav" id="nav" aria-label="Main"></nav>
@@ -528,6 +561,34 @@ let cuKey='';
 function countUp(force){const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  document.querySelectorAll('[data-cu]').forEach(el=>{const to=+el.dataset.cu,sfx=el.dataset.sfx||'';if(reduce||!force||to<=0){el.textContent=to+sfx;return}
   const t0=performance.now(),step=t=>{const k=Math.min(1,(t-t0)/650);el.textContent=Math.round(to*(1-Math.pow(1-k,3)))+sfx;if(k<1&&el.isConnected)requestAnimationFrame(step)};requestAnimationFrame(step)})}
+
+/* ---------- dial gauge, bento panel and journey map ---------- */
+function dial(p,big,sub,cu){p=Math.max(0,Math.min(1,p||0));const N=44,A0=135,SW=270,cx=100,cy=100;let t='';
+ for(let i=0;i<N;i++){const a=(A0+SW*i/(N-1))*Math.PI/180,c=Math.cos(a),sn=Math.sin(a),on=i/(N-1)<=p&&p>0;
+  t+=`<line class="tk${on?' on':''}" style="--i:${i}" x1="${(cx+68*c).toFixed(1)}" y1="${(cy+68*sn).toFixed(1)}" x2="${(cx+84*c).toFixed(1)}" y2="${(cy+84*sn).toFixed(1)}"/>`}
+ const ka=(A0+SW*p)*Math.PI/180;
+ return`<div class="dial" role="img" aria-label="${esc(sub)}: ${esc(String(big))}"><svg viewBox="0 0 200 200" aria-hidden="true">${t}<circle class="knob" cx="${(cx+52*Math.cos(ka)).toFixed(1)}" cy="${(cy+52*Math.sin(ka)).toFixed(1)}" r="7"/></svg><div class="mid"><b${cu!=null?` data-cu="${cu}" data-sfx="%"`:''}>${big}</b><span>${esc(sub)}</span></div></div>`}
+function bento(){const o=overallProg(),t=today(),near=[...goals].filter(g=>g.deadline).sort((a,b)=>a.deadline<b.deadline?-1:1)[0];
+ const dl=near?Math.max(0,days(t,near.deadline)):0,used=near?expected(near):0;
+ return`<div class="bento"><div class="card bt-dial">${dial(o.p,Math.round(o.p*100)+'%','of every plan done',Math.round(o.p*100))}<p class="small mute" style="text-align:center;margin:0">${o.d} of ${o.t} steps</p></div>
+ <div class="bt-week">${weekChart()}</div>
+ <div class="card bt-cd"><span class="mute small">Next deadline</span><div><b data-cu="${dl}">${dl}</b> <span class="mute">days</span></div><p class="small" style="margin:6px 0 0">${near?esc(near.title):'Add a goal'}</p><div class="tb" aria-hidden="true"><i style="width:${Math.round(used*100)}%"></i></div><span class="mute small">${Math.round(used*100)}% of the time used</span></div>
+ <div class="card bt-pace"><b>Done vs time used</b><span class="mute small" style="display:block">the bar is your progress, the line is where you should be</span>${goals.map(g=>{const q=prog(g).p,e=expected(g);return`<a class="pr tap" href="#goal-${g.id}" style="color:inherit;text-decoration:none"><span>${esc(g.title)}<em>${pct(q)}</em></span><div class="pb2"><i style="width:${q*100}%"></i><u style="left:${e*100}%"></u></div></a>`}).join('')}</div></div>`}
+function journey(g){const W=640,H=220,px=40,s=pd(g.created).getTime(),e=pd(g.deadline).getTime(),span=Math.max(1,e-s),IW=W-2*px;
+ const X=t=>px+(Math.min(Math.max(t,s),e)-s)/span*IW,cy=H/2+6,Y=x=>cy+58*Math.sin((x-px)/IW*Math.PI*2.1+.7)*(.7+.3*Math.cos((x-px)/IW*Math.PI*1.3));
+ const f=Math.max(0,Math.min(1,expected(g))),xt=px+f*IW,all=[],done=[];
+ for(let i=0;i<=100;i++){const x=px+IW*i/100,pt=`${x.toFixed(1)} ${Y(x).toFixed(1)}`;all.push((i?'L':'M')+pt);if(x<=xt+IW/100)done.push((done.length?'L':'M')+pt)}
+ let sd=0;for(const ch of String(g.id))sd=(sd*31+ch.charCodeAt(0))%9973;const rnd=k=>((sd*(k+3)*7919)%1000)/1000;
+ const cont=[0,1,2,3].map(k=>`<ellipse class="ct" cx="${(80+rnd(k)*480).toFixed(0)}" cy="${(40+rnd(k+9)*140).toFixed(0)}" rx="${(60+rnd(k+4)*90).toFixed(0)}" ry="${(22+rnd(k+7)*34).toFixed(0)}" transform="rotate(${(rnd(k+2)*60-30).toFixed(0)} ${(80+rnd(k)*480).toFixed(0)} ${(40+rnd(k+9)*140).toFixed(0)})"/>`).join('');
+ const ms=[...(g.kids||[])].sort(byDue),nx=ms.find(m=>!isDone(m));
+ const pins=ms.map((m,i)=>{const x=X(pd(m.due||g.deadline).getTime()),y=Y(x),d=isDone(m);
+  return`<g class="pn${d?' d':''}${m===nx?' nx':''}" data-a="edit" data-id="${m.id}" tabindex="0" role="button" aria-label="${esc(m.t)}${m.due?', due '+fmtS(m.due):''}${d?', done':''}"><title>${esc(m.t)}${m.due?' (due '+fmtS(m.due)+')':''}</title><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13"/><text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${d?'✓':i+1}</text>${m===nx?`<text class="lab" x="${x.toFixed(1)}" y="${(y+(y>cy?30:-24)).toFixed(1)}" style="font-weight:700;font-size:12px;dominant-baseline:auto">${esc(m.t.length>26?m.t.slice(0,25)+'…':m.t)}</text>`:''}</g>`}).join('');
+ const yt=Y(xt),xe=px+IW,ye=Y(xe);
+ return`<div class="card jmap"><div class="sec" style="margin:2px 6px 0"><b>Journey</b><span class="mute small">${left(g)}</span></div><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Journey map for ${esc(g.title)}"><g aria-hidden="true">${cont}</g><path class="ln" d="${all.join('')}"/><path class="go" d="${done.join('')}"/>${pins}
+ <g aria-hidden="true"><circle cx="${px}" cy="${Y(px).toFixed(1)}" r="5" fill="var(--ink)"/>${f>.14?`<text class="sub" x="${px}" y="${(Y(px)+22).toFixed(1)}">Start</text>`:''}
+ <path d="M${xe.toFixed(1)} ${(ye-30).toFixed(1)}V${ye.toFixed(1)}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><path d="M${xe.toFixed(1)} ${(ye-30).toFixed(1)}l20 6l-20 6z" fill="var(--acc)"/><text class="sub" x="${(xe-10).toFixed(1)}" y="${(ye+(ye>cy?-40:36)).toFixed(1)}">${fmtS(g.deadline)}</text></g>
+ <g class="you" aria-hidden="true"><circle class="r" cx="${xt.toFixed(1)}" cy="${yt.toFixed(1)}" r="8"/><circle class="c" cx="${xt.toFixed(1)}" cy="${yt.toFixed(1)}" r="8"/><text class="lab" x="${xt.toFixed(1)}" y="${(yt-16).toFixed(1)}" style="fill:var(--acc)">Today</text></g></svg></div>`}
+function journeys(){return goals.length?`<div class="sec"><h2>Journey maps</h2><span class="mute small">tap a pin to open that milestone</span></div><div class="jmaps">${goals.map(journey).join('')}</div>`:''}
 function vToday(){const t=today(),items=[],late=[],week=[];
  goals.forEach(g=>walk(g,(n,path)=>{if(n.day===t)items.push([g,n,path]);else if(n.day&&n.day<t&&!isDone(n))late.push([g,n,path]);
   else if((path.length>=2||!hasK(n))&&!isDone(n)&&n.due&&days(t,n.due)<=7)week.push([g,n,path])}));
@@ -544,8 +605,8 @@ function vToday(){const t=today(),items=[],late=[],week=[];
  <div class="chips" role="group" aria-label="Goal for the new task">${goals.map(g=>`<button type="button" class="chip${g.id===qaGoal?' on':''}" data-a="qag" data-id="${g.id}">${dotC(g)} ${esc(g.title)}</button>`).join('')}</div>
  ${late.length?`<h2>Carried over</h2><div class="list">${late.map(([g,n,p])=>itemHTML(g,n,p,`<button class="btn mini" data-a="pin" data-id="${n.id}">Move to today</button>`)).join('')}</div>`:''}
  </div><div class="dc2"><h2 style="margin-top:0">Due within a week</h2>${week.length?`<div class="list">${week.map(([g,n,p])=>itemHTML(g,n,p,`<button class="btn mini" data-a="pin" data-id="${n.id}">Do today</button>`)).join('')}</div>`:'<p class="mute">No weekly steps due soon. Break a goal down to fill this list.</p>'}
- <div class="dko" style="margin-top:22px">${weekChart()}<div class="sec"><h2>Your goals</h2></div><div class="gl-wrap">${goalList()}</div></div></div></div>
- <div class="dko">${timelineAll()}</div>`}
+ <div class="dko" style="margin-top:22px"><div class="sec"><h2>Your goals</h2></div><div class="gl-wrap">${goalList()}</div></div></div></div>
+ <div class="dko">${bento()}${journeys()}${timelineAll()}</div>`}
 /* ---------- figure kit: each theme brings its reference's shapes, not just colours ---------- */
 const KIT={ember:{today:'ring',hero:'notch',list:'rings',goal:'gantt'},volt:{today:'semi',hero:'pill',list:'carousel',goal:'semi'},peach:{today:'tiles',hero:'notch',list:'rings',goal:'route'},
  cocoa:{today:'stack',hero:'ringhero',list:'blocks',goal:'stack'},honey:{today:'grid',hero:'balance',list:'score',goal:'grid'},mint:{today:'bars',hero:'notch',list:'notch',goal:'bars'},
@@ -623,10 +684,10 @@ function vGoal(g){const pr=prog(g),[pc,pl]=pace(g),ms=[...(g.kids||[])].sort(byD
  const def=first?ds(new Date(pd(first.due||g.deadline).getFullYear(),pd(first.due||g.deadline).getMonth()-3,pd(first.due||g.deadline).getDate())):g.deadline;
  return`<div class="top"><a class="ib tap" href="#goals" aria-label="All goals">${IC.back}</a><div class="hi"><small>Goal</small><b style="font-size:18px">${fmt(g.deadline)}</b></div><button class="btn" data-a="editgoal" data-id="${g.id}">Edit</button></div>
  <h2 style="margin:0;font-size:clamp(30px,7vw,42px);font-weight:800">${dotC(g)} ${esc(g.title)}</h2><p class="mute" style="margin:8px 0 0">${esc(g.why)}</p>
- <div class="gdash"><div class="ga">${goalFig(g)}
+ <div class="gdash"><div class="ga">${goalFig(g)}${journey(g)}
  ${['gantt','route'].includes(kit().goal)?`<div class="kpis"><div><span>Done</span><b class="big">${Math.round(pr.p*100)}%</b></div><div><span>Steps</span><b class="big">${pr.d}/${pr.t}</b></div><div><span>${left(g)}</span><b class="chip ${pc}" style="font-size:16px;margin-top:6px">${pl}</b></div></div>`:''}
  ${g.brief?`<details class="card" style="margin-top:14px"><summary>The Scheme's research notes</summary><p style="white-space:pre-wrap;margin-top:0">${esc(g.brief)}</p></details>`:''}
- </div><div class="gb2">${aiPanel(g)}${nextUp(g)}</div><div class="gc">
+ </div><div class="gb2"><div class="card dials">${dial(pr.p,Math.round(pr.p*100)+'%','done',Math.round(pr.p*100))}${dial(expected(g),Math.round(expected(g)*100)+'%','time used',Math.round(expected(g)*100))}</div>${aiPanel(g)}${nextUp(g)}</div><div class="gc">
  <h2>Breakdown</h2><ol class="tree">${ms.map((m,i)=>nodeHTML(m,1,g,i+1)).join('')}</ol>
  <form class="back" id="back" data-id="${g.id}"><b>Work backwards</b><p style="margin:4px 0 10px">${first?`What has to be true before <b>${esc(first.t)}</b>${first.due?' ('+fmt(first.due)+')':''}?`:`Picture the day you reach <b>${esc(g.title)}</b>. What must already be true just before it?`}</p>
  <div class="f"><input name="t" placeholder="Something that must be done or true" aria-label="Milestone" required><input type="date" name="due" value="${def<today()?today():def}" aria-label="Due date"><button class="btn pri">Add milestone</button></div>
