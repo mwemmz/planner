@@ -161,6 +161,7 @@ ol.tree ol{margin-left:13px;padding-left:12px;border-left:2px solid var(--line)}
 .sug{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .sug div{flex:1}.sug small{display:block;color:var(--mute);font-size:13px}
 .think{display:flex;gap:10px;align-items:center}.think i{width:14px;height:14px;border-radius:50%;background:var(--acc);animation:pl 1s infinite alternate}@keyframes pl{to{opacity:.2;transform:scale(.6)}}
+.dedit{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.din{font:inherit;color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:6px 9px;min-width:0;flex:1 1 160px}.din.dd{flex:0 0 140px}.dx{all:unset;cursor:pointer;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-size:20px;color:var(--mute)}.dx:hover{background:var(--s3);color:var(--warn)}.dadd{list-style:none}
 .draft ol{list-style:none;margin:0;padding-left:16px;border-left:2px solid var(--line)}.draft>ol{padding-left:0;border:0}.draft li{padding:4px 0}.draft .lv{display:inline}
 /* bottom nav */
 .nav{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navBg);border-radius:999px;padding:7px;display:flex;gap:4px;z-index:8;box-shadow:0 10px 30px rgba(0,0,0,.35)}
@@ -765,13 +766,16 @@ Rules: ${isG?'4 to 7 milestones':'2 to 6 items'} in date order, every due date b
   draft.brief=String(r&&r.brief||'').slice(0,1500);draft.items=clean(r&&r.items,lvl,lo,hi);draft.busy=false;if(!draft.items.length)draft.err='The Scheme returned no steps. Try again.'}
  catch(e){if(e&&e.name==='AbortError')return;draft.busy=false;draft.err=aiErr(e)}
  if($('#ov').classList.contains('on')&&draft&&draft.id===id)draftSheet()}
-function draftTree(items,d){return items.length?`<ol>${items.map(x=>`<li><span class="lv">${LV[d-1]}:</span> <b>${esc(x.t)}</b>${x.due?` <span class="due">${fmtS(x.due)}</span>`:''}${x.note?`<br><span class="small mute">${esc(x.note)}</span>`:''}${draftTree(x.kids,d+1)}</li>`).join('')}</ol>`:''}
+function draftTree(items,d,pp=''){const add=d<=4?`<li class="dadd"><button class="btn ghost small" data-a="dadd" data-p="${pp}">+ Add ${LV[d-1].toLowerCase()}</button></li>`:'';
+ return`<ol>${items.map((x,i)=>{const p=(pp?pp+'.':'')+i;return`<li><div class="dedit"><span class="lv">${LV[d-1]}:</span><input class="din" data-dp="${p}" data-f="t" value="${esc(x.t)}" aria-label="${LV[d-1]} title" maxlength="200"><input class="din dd" type="date" data-dp="${p}" data-f="due" value="${x.due||''}" aria-label="Due date"><button class="dx" data-a="ddel" data-p="${p}" aria-label="Remove">&times;</button></div>${draftTree(x.kids||[],d+1,p)}</li>`}).join('')}${add}</ol>`}
+function dpath(p){const a=String(p).split('.').filter(x=>x!=='').map(Number);let list=draft.items,it=null;for(let i=0;i<a.length;i++){if(i===a.length-1)return{list,i:a[i],it:list[a[i]]};it=list[a[i]];if(!it)return null;it.kids=it.kids||[];list=it.kids}return{list,i:-1,it:null}}
+document.addEventListener('input',e=>{const c=e.target;if(!draft||!c.dataset||!c.dataset.dp)return;const r=dpath(c.dataset.dp);if(!r||!r.it)return;r.it[c.dataset.f]=c.dataset.f==='t'?c.value.slice(0,200):c.value});
 function draftSheet(){const f=find(draft.id);if(!f)return shut();const lvl=draft.isG?1:f.depth+1;
  sheet(`<div class="stack"><div class="mute small">${esc(f.g.title)}</div><h2 style="margin:0">The Scheme's draft plan${draft.isG?'':' for '+esc(f.n.t)}</h2>
  ${draft.busy?`<div class="think"><i></i><span id="aiprog">Thinking…</span></div><p class="small mute">The Scheme is researching and working backwards from the deadline. This can take up to a minute.</p><button class="btn ghost" data-a="aistop">Cancel</button>`:
  draft.err?`<p>${esc(draft.err)}</p><div class="row"><button class="btn pri" data-a="aibreak" data-id="${draft.id}">Try again</button><button class="btn ghost" data-a="close">Close</button></div>`:
  `${draft.brief?`<p class="card" style="white-space:pre-wrap;margin:0">${esc(draft.brief)}</p>`:''}<div class="draft">${draftTree(draft.items,lvl)}</div>
- <p class="small mute" style="margin:0">This is a draft from the Scheme's own knowledge, not live web research. Check names and dates; you can edit every step after adding.</p>
+ <p class="small mute" style="margin:0">This is a draft from the Scheme's own knowledge, not live web research. Edit any title or date here, remove steps with the cross, or add your own, then add it to your plan.</p>
  <div class="row"><button class="btn pri" data-a="aiadd">Add to plan</button>${hasK(f.n)?'<button class="btn" data-a="aireplace">Replace current steps</button>':''}<button class="btn" data-a="aibreak" data-id="${draft.id}">Try again</button><button class="btn ghost" data-a="close">Discard</button></div>`}</div>`)}
 function applyDraft(replace){const f=find(draft.id);if(!f)return;const u=snapshot(f.g);f.n.kids=(replace?[]:(f.n.kids||[])).concat(draft.items);delete f.n.done;
  if(draft.isG&&draft.brief)f.g.brief=draft.brief;else if(draft.brief)f.n.note=((f.n.note?f.n.note+'\n\n':'')+'The Scheme: '+draft.brief).slice(0,2000);
@@ -951,6 +955,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(e.
  if(a==='guidesave'){const ff=gd&&find(gd.id);if(!ff)return;ff.n.guide=gd.g;save(ff.g);toast('Guide saved to this step');guideSheet(true);return}
  if(a==='guidetasks'){const ff=gd&&find(gd.id);if(!ff)return;const G=gd.g||ff.n.guide;const u=snapshot(ff.g);ff.n.kids=(ff.n.kids||[]).concat(G.how.map(t=>({id:uid(),t:t.slice(0,160),due:ff.n.due||'',kids:[]})));delete ff.n.done;ff.n.guide=G;open.add(ff.n.id);saveOpen();save(ff.g);shut();render();toast('Added '+G.how.length+' tasks',u);return}
  if(a==='aistop'){if(aiCtl)aiCtl.abort();draft=null;gd=null;iv=null;shut();return}
+ if(a==='ddel'&&draft){const r=dpath(b.dataset.p);if(r&&r.it){r.list.splice(r.i,1);draftSheet()}return}
+ if(a==='dadd'&&draft){const pp=b.dataset.p,r=pp===''?{list:draft.items}:dpath(pp);if(!r)return;let list=r.list;if(pp!==''){const q=r.it;q.kids=q.kids||[];list=q.kids}list.push({id:uid(),t:'New step',due:'',note:'',kids:[]});draftSheet();return}
  if(a==='aiadd'||a==='aireplace'){if(draft)applyDraft(a==='aireplace');return}
  if(a==='coach'){aiCoach();return}
  if(a==='sugadd'){const s=coach&&coach.sug[+b.dataset.i];const g=s&&goals.find(x=>x.id===s.goal);if(!g)return;if(addToday(g,s.text)){s.added=true;try{localStorage.setItem('gs-coach',JSON.stringify(coach))}catch(e){}render();toast('Added to today')}return}
