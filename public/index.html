@@ -10,7 +10,7 @@
 <link rel="icon" href="/icons/icon-192.png">
 
 <title>Grand Scheme planner</title>
-<meta name="claude:search" content="A long-term goal planner that works backwards from a big goal and a deadline into milestones, monthly focuses, weekly steps and a daily to-do list. There is a single focus step for each day. Each goal shows a route from start to deadline, progress so far and whether you are ahead or behind. Claude can research a goal and draft the whole backwards plan, and a coach suggests today's work. Dark charcoal app look with one bright accent, a filled focus card, ring gauges, a week strip and a floating pill menu, with eight switchable themes such as orange, lime, peach, cocoa, mint, business formal and chill. Like a to-do app crossed with a reverse roadmap or OKR tracker.">
+<meta name="claude:search" content="A long-term goal planner that works backwards from a big goal and a deadline into milestones, monthly focuses, weekly steps and a daily to-do list. There is a single focus step for each day. Each goal shows a route from start to deadline, progress so far and whether you are ahead or behind. The Scheme can research a goal and draft the whole backwards plan, and a coach suggests today's work. Dark charcoal app look with one bright accent, a filled focus card, ring gauges, a week strip and a floating pill menu, with eight switchable themes such as orange, lime, peach, cocoa, mint, business formal and chill. Like a to-do app crossed with a reverse roadmap or OKR tracker.">
 <script>try{document.documentElement.dataset.skin=localStorage.getItem("gs-skin")||"ember"}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -355,30 +355,26 @@ function pwSheet(msg){sheet(`<form id="pwf" class="stack"><h2 style="margin:0">C
  <div class="row"><button class="btn pri">Change password</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`)}
 /* ---------- settings (the gear) ---------- */
 let setg=null;
-async function settingsSheet(){setg=null;setRender();if(HOSTED&&!inClaude()&&tok){try{setg=await api('settings');if(setg.canStore){const k=await api('keys');setg.keys=k.keys}}catch(e){setg={err:e.message}}setRender()}}
+async function settingsSheet(){setg=null;setRender();if(HOSTED&&!inClaude()&&tok){try{setg=await api('settings')}catch(e){setg={err:e.message}}setRender()}}
 function keyCard(){if(!HOSTED||inClaude()||!tok)return'';
- if(!setg)return`<div class="card"><b>Claude API key</b><div class="think" style="margin-top:8px"><i></i><span>Loading…</span></div></div>`;
- if(setg.err)return`<div class="card"><b>Claude API key</b><p class="small" style="margin:6px 0 0;color:var(--warn)">${esc(setg.err)}</p></div>`;
- const using=setg.ownKey?`Using your key, ending ${esc(setg.ownKey.last4)}.`:setg.serverKey?'Using the key set on the server.':'No key yet, so Claude features are off.';
- if(!setg.canStore)return`<div class="card"><b>Claude API key</b><p class="small" style="margin:6px 0">${using}</p><p class="small mute" style="margin:0">To save your own key safely, the server needs one more secret first. In Cloudflare open your <b>planner</b> Worker, then Settings, then Variables and Secrets, and add a secret named <b>SETTINGS_KEY</b> with any long random text (30 or more characters). Then come back here.</p></div>`;
- return`<form id="keyf" class="card stack"><b>Claude API key</b><p class="small" style="margin:0">${using}</p>
- <p class="small mute" style="margin:0">Get a key at console.anthropic.com. It is stored encrypted and never shown again. Only the last 4 characters appear here.</p>
- <div><label for="k-k">${setg.ownKey?'Replace your key':'Paste your key'}</label><input id="k-k" name="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..." required></div>
- <div class="row"><button class="btn pri">Save key</button>${setg.ownKey?'<button type="button" class="btn bad" data-a="keyrm">Remove my key</button>':''}</div></form>`}
-function otherKeys(){if(!setg||!setg.canStore||!setg.keys)return'';
- const row=k=>`<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:120px"><b style="font-size:15px">${esc(k.name)}</b><div class="small mute">ending ${esc(k.last4)}</div></div><button type="button" class="btn" data-a="okshow" data-id="${esc(k.id)}">${setg.shown&&setg.shown.id===k.id?'Hide':'Show'}</button><button type="button" class="btn bad" data-a="okdel" data-id="${esc(k.id)}">Delete</button></div>${setg.shown&&setg.shown.id===k.id?`<input readonly value="${esc(setg.shown.value)}" aria-label="${esc(k.name)} key" onfocus="this.select()">`:''}`;
- return`<div class="card stack"><b>Other API keys</b><p class="small mute" style="margin:0">Keep any other keys here, each with a name. They are stored encrypted and only you can show them. Only the Claude key is used by the app today; the rest are stored safely for features to come.</p>
- ${setg.keys.length?setg.keys.map(row).join(''):'<p class="small mute" style="margin:0">No other keys yet.</p>'}
- <form id="okf" class="stack"><div><label for="o-n">Name</label><input id="o-n" name="name" maxlength="40" placeholder="e.g. Search API" required></div>
- <div><label for="o-v">Key</label><input id="o-v" name="value" type="password" autocomplete="off" spellcheck="false" required></div>
- <button class="btn pri">Add key</button></form></div>`}
+ if(!setg)return`<div class="card"><b>AI key</b><div class="think" style="margin-top:8px"><i></i><span>Loading…</span></div></div>`;
+ if(setg.err)return`<div class="card"><b>AI key</b><p class="small" style="margin:6px 0 0;color:var(--warn)">${esc(setg.err)}</p></div>`;
+ const o=setg.ownKey,P=setg.providers||{},using=o?`Using your ${esc((P[o.provider]||{}).label||o.provider)} key, ending ${esc(o.last4)} (model ${esc(o.model)}).`:setg.serverKey?'Using the key set on the server.':'No key yet, so the Scheme is off.';
+ if(!setg.canStore)return`<div class="card"><b>AI key</b><p class="small" style="margin:6px 0">${using}</p><p class="small mute" style="margin:0">To save your own key safely, the server needs one more secret first. In Cloudflare open your <b>planner</b> Worker, then Settings, then Variables and Secrets, and add a secret named <b>SETTINGS_KEY</b> with any long random text (30 or more characters). Then come back here.</p></div>`;
+ const cur=o?o.provider:'claude';
+ return`<form id="keyf" class="card stack"><b>AI key</b><p class="small" style="margin:0">${using}</p>
+ <p class="small mute" style="margin:0">This key powers the Scheme: the questions, the research and the plans. It is stored encrypted and never shown again.</p>
+ <div><label for="k-p">Provider</label><select id="k-p" name="provider">${Object.entries(P).map(([id,x])=>`<option value="${id}" data-model="${esc(x.model)}"${id===cur?' selected':''}>${esc(x.label)}</option>`).join('')}</select></div>
+ <div><label for="k-m">Model</label><input id="k-m" name="model" value="${esc(o?o.model:(P[cur]||{}).model||'')}" autocomplete="off" spellcheck="false"><p class="small mute" style="margin:4px 0 0">Change this if the provider has renamed its model.</p></div>
+ <div><label for="k-k">${o?'Replace your key':'Paste your key'}</label><input id="k-k" name="key" type="password" autocomplete="off" spellcheck="false" required></div>
+ <div class="row"><button class="btn pri">Save key</button>${o?'<button type="button" class="btn bad" data-a="keyrm">Remove my key</button>':''}</div></form>`}
 function acctBlock(){if(!HOSTED||inClaude())return'';
  return tok&&acct?`<div class="card"><b>Account</b><p class="small" style="margin:4px 0 12px">Signed in as ${esc(acct.email)}</p><div class="row"><button class="btn" data-a="pw">Change password</button><button class="btn" data-a="logout">Log out</button></div></div>`
  :`<div class="card"><b>Account</b><p class="small" style="margin:4px 0 12px">Goals are saved on this device only. Sign in to keep them safe and use them anywhere.</p><button class="btn pri" data-a="signin">Sign in or create an account</button></div>`}
 function setRender(){sheet(`<div class="stack"><h2 style="margin:0">Settings</h2>
- ${keyCard()}${otherKeys()}${acctBlock()}
+ ${keyCard()}${acctBlock()}
  <div class="card"><b>Look</b><p class="small" style="margin:4px 0 12px">Pick a theme. Each one changes the colours and the charts.</p><button class="btn" data-a="skins">Choose theme</button></div>
- <div class="card"><b>About you</b><p class="small" style="margin:4px 0 12px">What Claude knows about you when it plans.</p><div class="row"><button class="btn" data-a="me">Edit</button>${canRemind()?'<button class="btn" data-a="rem">Reminders</button>':''}</div></div>
+ <div class="card"><b>About you</b><p class="small" style="margin:4px 0 12px">What the Scheme knows about you when it plans.</p><div class="row"><button class="btn" data-a="me">Edit</button>${canRemind()?'<button class="btn" data-a="rem">Reminders</button>':''}</div></div>
  <button type="button" class="btn ghost" data-a="close">Close</button></div>`)}
 function cloudCol(){let cb=null,eb=null;const pull=async()=>{try{const j=await api('docs');if(cb)cb({docs:j.docs.map(d=>({id:d.id,data:()=>d.data})),metadata:{fromCache:false}})}catch(e){if(eb)eb(e)}};
  setInterval(pull,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
@@ -541,7 +537,7 @@ function vGoals(){if(!goals.length)return topBar()+empty();const hasEx=goals.som
  return`${topBar()}<div class="sec" style="margin-bottom:14px"><h2 style="margin:0;font-size:30px;font-weight:800">Your goals</h2><button class="btn pri" data-a="newgoal">New goal</button></div>
  ${goalList()}
  ${hasEx?'':'<p><button class="btn" data-a="examples">Add my two example goals</button></p>'}
- <div class="card" style="margin-top:18px"><b>What Claude knows about you</b><p class="small" style="margin:4px 0 12px">${me.about?esc(me.about):'<span class="mute">Nothing yet. Tap Edit and tell Claude about yourself.</span>'}<br><span class="mute">Hours a week: ${esc(me.hours)}</span></p>${canRemind()?'<button class="btn" data-a="rem" style="margin-left:8px">Reminders</button>':''}<button class="btn" data-a="me">Edit</button></div>
+ <div class="card" style="margin-top:18px"><b>What the Scheme knows about you</b><p class="small" style="margin:4px 0 12px">${me.about?esc(me.about):'<span class="mute">Nothing yet. Tap Edit and tell the Scheme about yourself.</span>'}<br><span class="mute">Hours a week: ${esc(me.hours)}</span></p>${canRemind()?'<button class="btn" data-a="rem" style="margin-left:8px">Reminders</button>':''}<button class="btn" data-a="me">Edit</button></div>
  <details class="card" style="margin-top:14px"><summary>Backup and restore</summary><div class="stack"><p class="small mute">Copy everything as text to keep somewhere safe, or paste a backup to restore it.</p><div class="row"><button class="btn" data-a="copy">Copy backup</button></div><textarea id="imp" placeholder="Paste a backup here" aria-label="Backup text"></textarea><button class="btn" data-a="import">Restore from pasted backup</button></div></details>
  <p class="small mute" style="margin-top:20px">Coming later: live web research, and reminders on your phone.</p>`}
 function strip(g){const s=pd(g.created),e=pd(g.deadline),span=Math.max(1,e-s),x=d=>Math.min(100,Math.max(0,(pd(d)-s)/span*100)),ex=expected(g)*100;
@@ -563,14 +559,14 @@ function vGoal(g){const pr=prog(g),[pc,pl]=pace(g),ms=[...(g.kids||[])].sort(byD
  <h2 style="margin:0;font-size:clamp(30px,7vw,42px);font-weight:800">${dotC(g)} ${esc(g.title)}</h2><p class="mute" style="margin:8px 0 0">${esc(g.why)}</p>
  ${goalFig(g)}
  ${['gantt','route'].includes(kit().goal)?`<div class="kpis"><div><span>Done</span><b class="big">${Math.round(pr.p*100)}%</b></div><div><span>Steps</span><b class="big">${pr.d}/${pr.t}</b></div><div><span>${left(g)}</span><b class="chip ${pc}" style="font-size:16px;margin-top:6px">${pl}</b></div></div>`:''}
- ${g.brief?`<details class="card" style="margin-top:14px"><summary>Claude's research notes</summary><p style="white-space:pre-wrap;margin-top:0">${esc(g.brief)}</p></details>`:''}
+ ${g.brief?`<details class="card" style="margin-top:14px"><summary>The Scheme's research notes</summary><p style="white-space:pre-wrap;margin-top:0">${esc(g.brief)}</p></details>`:''}
  ${aiPanel(g)}
  <h2>Breakdown</h2><ol class="tree">${ms.map((m,i)=>nodeHTML(m,1,g,i+1)).join('')}</ol>
  <form class="back" id="back" data-id="${g.id}"><b>Work backwards</b><p style="margin:4px 0 10px">${first?`What has to be true before <b>${esc(first.t)}</b>${first.due?' ('+fmt(first.due)+')':''}?`:`Picture the day you reach <b>${esc(g.title)}</b>. What must already be true just before it?`}</p>
  <div class="f"><input name="t" placeholder="Something that must be done or true" aria-label="Milestone" required><input type="date" name="due" value="${def<today()?today():def}" aria-label="Due date"><button class="btn pri">Add milestone</button></div>
  <p class="small mute" style="margin:8px 0 0">Keep going until you reach this month. Then tap a milestone to split it into months, and a month into weeks.</p></form>`}
 
-/* ---------- Claude: plans and coaching through the page's built-in AI (no API key) ---------- */
+/* ---------- the Scheme: plans and coaching through the page's built-in AI (no API key) ---------- */
 let AI=null,aiCtl=null,coach=null,draft=null;
 try{const c=JSON.parse(localStorage.getItem('gs-coach')||'null');if(c&&c.day===today())coach=c}catch(e){}
 function parseJ(t){t=String(t||'').replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw{code:'bad_json'};return JSON.parse(t.slice(a,b+1))}
@@ -583,7 +579,7 @@ const ctxt=()=>`Today is ${WD[new Date().getDay()]} ${today()}. About the person
 function outline(n,d=0){return(n.kids||[]).slice().sort(byDue).map(k=>'  '.repeat(d)+'- '+k.t+(k.due?' (due '+k.due+')':'')+(isDone(k)?' [done]':'')+'\n'+outline(k,d+1)).join('')}
 function clean(items,depth,lo,hi){if(!Array.isArray(items)||depth>4)return[];return items.slice(0,8).filter(x=>x&&x.t).map(x=>{let due=/^\d{4}-\d{2}-\d{2}$/.test(x.due||'')?x.due:'';if(due&&due<lo)due=lo;if(due&&due>hi)due=hi;
  return{id:uid(),t:String(x.t).slice(0,160),due,note:String(x.note||'').slice(0,500),kids:clean(x.kids,depth+1,lo,due||hi)}})}
-function aiErr(e){if(e&&e.code==='no_key')return'Add your Claude API key first: tap the gear, then Claude API key.';if(e&&e.code==='bad_pass')return'Please sign in again.';if(e&&e.code==='bad_key')return'Anthropic did not accept your Claude API key. Check it under the gear, Claude API key.';if(e&&e.code==='refused')return'Claude declined this one. Try rewording the goal.';if(e&&e.code==='bad_json')return'Claude answered in the wrong format. Try again.';const m=e&&e.code==='rate_limited'?'Claude is busy. Try again in a minute.':e&&e.code==='not_granted'?'Claude is not allowed on this page right now.':'Claude could not finish that. Try again.';return m}
+function aiErr(e){if(e&&e.code==='no_key')return'Add your AI key first: tap the gear, then AI key.';if(e&&e.code==='bad_pass')return'Please sign in again.';if(e&&e.code==='bad_key')return'The AI provider did not accept your key. Check it under the gear, AI key.';if(e&&e.code==='refused')return'The Scheme declined this one. Try rewording the goal.';if(e&&e.code==='bad_json')return'The Scheme answered in the wrong format. Try again.';const m=e&&e.code==='rate_limited'?'The Scheme is busy. Try again in a minute.':e&&e.code==='not_granted'?'The Scheme is not allowed on this page right now.':'The Scheme could not finish that. Try again.';return m}
 async function aiBreak(id){const f=find(id);if(!f||!AI)return;const g=f.g,isG=f.depth===0,lvl=isG?1:f.depth+1;
  const lo=today(),hi=isG?g.deadline:(f.n.due||g.deadline);
  const levels=LV.slice(lvl-1).map(s=>s.toLowerCase()).join(' > ');
@@ -592,26 +588,26 @@ ${ctxt()}
 GOAL: "${g.title}" by ${g.deadline}. Why / what success means: ${g.why||'not given'}.${gctx(g)}
 ${isG?'':`PART TO BREAK DOWN: the ${LV[f.depth-1].toLowerCase()} "${f.n.t}"${f.n.due?' due '+f.n.due:''}.${f.n.note?' Notes: '+f.n.note:''}\n`}Current plan for this goal:
 ${outline(g)||'(empty)'}
-Research this ${isG?'goal':'part'} from what you know: what it really takes, the skills, the usual order, named free or low-cost resources, and common mistakes. Then plan it.
+Research this ${isG?'goal':'part'} from what you know: what it really takes, the skills, the usual order, named free or low-cost resources, and common mistakes. If it is a career, qualification or skill, name the real certifications, courses and credentials it needs (who offers them, rough cost, typical time, and the best order) and make each one a milestone with a due date. Then plan it.
 Return JSON only, no prose outside it:
 {"brief":"${isG?'4 to 7 short sentences: what reaching this goal really requires, the order that works, best named resources, biggest risks. Say plainly where you are unsure.':'2 to 3 sentences on the approach'}","items":[{"t":"title","due":"YYYY-MM-DD","note":"how to know it is done","kids":[ ...same shape, next level down... ]}]}
 Levels from the top of "items": ${levels}.
 Rules: ${isG?'4 to 7 milestones':'2 to 6 items'} in date order, every due date between ${lo} and ${hi}, the last one on or before ${hi}. Detail only the near term: the FIRST item gets kids down to the next level, and only the first of those gets kids again, ending at concrete tasks of under 2 hours each. All other items get "kids":[]. Fit the person's available hours. Titles are short, specific and measurable (name the course, chapter, project or number). Do not repeat steps already in the current plan.`;
  draft={id,isG,brief:'',items:[],busy:true,err:''};draftSheet();aiCtl=new AbortController();
  try{const r=await AI.json(prompt,{signal:aiCtl.signal,modelTier:'default',onText:({text})=>{const s=$('#aiprog');if(s)s.textContent=text.length>20?'Writing the plan… '+text.length+' characters':'Thinking…'}});
-  draft.brief=String(r&&r.brief||'').slice(0,1500);draft.items=clean(r&&r.items,lvl,lo,hi);draft.busy=false;if(!draft.items.length)draft.err='Claude returned no steps. Try again.'}
+  draft.brief=String(r&&r.brief||'').slice(0,1500);draft.items=clean(r&&r.items,lvl,lo,hi);draft.busy=false;if(!draft.items.length)draft.err='The Scheme returned no steps. Try again.'}
  catch(e){if(e&&e.name==='AbortError')return;draft.busy=false;draft.err=aiErr(e)}
  if($('#ov').classList.contains('on')&&draft&&draft.id===id)draftSheet()}
 function draftTree(items,d){return items.length?`<ol>${items.map(x=>`<li><span class="lv">${LV[d-1]}:</span> <b>${esc(x.t)}</b>${x.due?` <span class="due">${fmtS(x.due)}</span>`:''}${x.note?`<br><span class="small mute">${esc(x.note)}</span>`:''}${draftTree(x.kids,d+1)}</li>`).join('')}</ol>`:''}
 function draftSheet(){const f=find(draft.id);if(!f)return shut();const lvl=draft.isG?1:f.depth+1;
- sheet(`<div class="stack"><div class="mute small">${esc(f.g.title)}</div><h2 style="margin:0">Claude's draft plan${draft.isG?'':' for '+esc(f.n.t)}</h2>
- ${draft.busy?`<div class="think"><i></i><span id="aiprog">Thinking…</span></div><p class="small mute">Claude is researching and working backwards from the deadline. This can take up to a minute.</p><button class="btn ghost" data-a="aistop">Cancel</button>`:
+ sheet(`<div class="stack"><div class="mute small">${esc(f.g.title)}</div><h2 style="margin:0">The Scheme's draft plan${draft.isG?'':' for '+esc(f.n.t)}</h2>
+ ${draft.busy?`<div class="think"><i></i><span id="aiprog">Thinking…</span></div><p class="small mute">The Scheme is researching and working backwards from the deadline. This can take up to a minute.</p><button class="btn ghost" data-a="aistop">Cancel</button>`:
  draft.err?`<p>${esc(draft.err)}</p><div class="row"><button class="btn pri" data-a="aibreak" data-id="${draft.id}">Try again</button><button class="btn ghost" data-a="close">Close</button></div>`:
  `${draft.brief?`<p class="card" style="white-space:pre-wrap;margin:0">${esc(draft.brief)}</p>`:''}<div class="draft">${draftTree(draft.items,lvl)}</div>
- <p class="small mute" style="margin:0">This is a draft from Claude's own knowledge, not live web research. Check names and dates; you can edit every step after adding.</p>
+ <p class="small mute" style="margin:0">This is a draft from the Scheme's own knowledge, not live web research. Check names and dates; you can edit every step after adding.</p>
  <div class="row"><button class="btn pri" data-a="aiadd">Add to plan</button>${hasK(f.n)?'<button class="btn" data-a="aireplace">Replace current steps</button>':''}<button class="btn" data-a="aibreak" data-id="${draft.id}">Try again</button><button class="btn ghost" data-a="close">Discard</button></div>`}</div>`)}
 function applyDraft(replace){const f=find(draft.id);if(!f)return;const u=snapshot(f.g);f.n.kids=(replace?[]:(f.n.kids||[])).concat(draft.items);delete f.n.done;
- if(draft.isG&&draft.brief)f.g.brief=draft.brief;else if(draft.brief)f.n.note=((f.n.note?f.n.note+'\n\n':'')+'Claude: '+draft.brief).slice(0,2000);
+ if(draft.isG&&draft.brief)f.g.brief=draft.brief;else if(draft.brief)f.n.note=((f.n.note?f.n.note+'\n\n':'')+'The Scheme: '+draft.brief).slice(0,2000);
  let x=draft.items[0];while(x){open.add(x.id);x=x.kids&&x.kids[0]}if(!draft.isG)open.add(f.n.id);saveOpen();save(f.g);draft=null;shut();render();toast(replace?'Plan replaced':'Added to your plan',u)}
 let gd=null;
 function aiGuideCtx(f){const path=pathOf(f.g,f.n.id).map(x=>x.t);return`GOAL: "${f.g.title}" by ${f.g.deadline}.${gctx(f.g)}\nWhere this step sits: ${[f.g.title,...path].join(' > ')} > "${f.n.t}"${f.n.due?' (due '+f.n.due+')':''}.${f.n.note?'\nStep notes: '+f.n.note:''}\nSub-steps already planned: ${(f.n.kids||[]).map(k=>k.t).join('; ')||'none'}.`}
@@ -622,7 +618,7 @@ ${aiGuideCtx(f)}
 Return JSON only:
 {"why":"2 to 3 sentences: why this step matters for the goal","time":"realistic time, e.g. '3 sessions of 90 min'","how":["6 to 10 concrete actions in order, each under 25 words, the first doable in 10 minutes"],"resources":[{"name":"exact name","note":"what to use it for, and whether it is free"}],"pitfalls":["3 to 5 common mistakes and how to avoid each"],"check":["3 to 5 questions or small tasks that prove they understood or finished it"],"unsure":"anything here they should double-check, or empty"}`;
  try{const r=await AI.json(prompt,{signal:aiCtl.signal,modelTier:'default'});const A=(a,n)=>(Array.isArray(a)?a:[]).slice(0,n).map(x=>String(x).slice(0,300));
-  gd={id,busy:false,g:{why:String(r.why||'').slice(0,600),time:String(r.time||'').slice(0,120),how:A(r.how,10),resources:(Array.isArray(r.resources)?r.resources:[]).slice(0,8).filter(x=>x&&x.name).map(x=>({name:String(x.name).slice(0,120),note:String(x.note||'').slice(0,200)})),pitfalls:A(r.pitfalls,6),check:A(r.check,6),unsure:String(r.unsure||'').slice(0,300),at:today()}};if(!gd.g.how.length)gd.err='Claude returned no guide. Try again.'}
+  gd={id,busy:false,g:{why:String(r.why||'').slice(0,600),time:String(r.time||'').slice(0,120),how:A(r.how,10),resources:(Array.isArray(r.resources)?r.resources:[]).slice(0,8).filter(x=>x&&x.name).map(x=>({name:String(x.name).slice(0,120),note:String(x.note||'').slice(0,200)})),pitfalls:A(r.pitfalls,6),check:A(r.check,6),unsure:String(r.unsure||'').slice(0,300),at:today()}};if(!gd.g.how.length)gd.err='The Scheme returned no guide. Try again.'}
  catch(e){if(e&&e.name==='AbortError')return;gd.busy=false;gd.err=aiErr(e)}
  if($('#ov').classList.contains('on')&&gd&&gd.id===id)guideSheet()}
 function guideBody(G){const L=a=>a.map(x=>`<li>${esc(x)}</li>`).join('');
@@ -634,25 +630,26 @@ function guideBody(G){const L=a=>a.map(x=>`<li>${esc(x)}</li>`).join('');
  ${G.unsure?`<p class="small" style="margin:14px 0 0;color:var(--warn)">Double-check: ${esc(G.unsure)}</p>`:''}`}
 function guideSheet(saved){const id=gd&&gd.id,f=id&&find(id);if(!f)return shut();const G=saved?f.n.guide:gd.g;
  sheet(`<div class="stack"><div class="mute small">${esc(f.g.title)}</div><h2 style="margin:0">${esc(f.n.t)}</h2>
- ${gd.busy?`<div class="think"><i></i><span>Claude is writing a guide for this step…</span></div><button class="btn ghost" data-a="aistop">Cancel</button>`:
+ ${gd.busy?`<div class="think"><i></i><span>The Scheme is writing a guide for this step…</span></div><button class="btn ghost" data-a="aistop">Cancel</button>`:
  gd.err?`<p>${esc(gd.err)}</p><div class="row"><button class="btn pri" data-a="guide" data-id="${id}">Try again</button><button class="btn ghost" data-a="close">Close</button></div>`:
- `<div class="gbox">${guideBody(G)}</div><p class="small mute" style="margin:0">${saved?'Saved '+fmt(G.at)+'. ':''}This comes from Claude's own knowledge, not live web research.</p>
+ `<div class="gbox">${guideBody(G)}</div><p class="small mute" style="margin:0">${saved?'Saved '+fmt(G.at)+'. ':''}This comes from the Scheme's own knowledge, not live web research.</p>
  <div class="row">${saved?'':'<button class="btn pri" data-a="guidesave">Save to this step</button>'}${f.depth<4?'<button class="btn" data-a="guidetasks">Add actions as tasks</button>':''}<button class="btn" data-a="guide" data-id="${id}">${saved?'Rewrite':'Try again'}</button><button class="btn ghost" data-a="close">Close</button></div>`}</div>`)}
 async function aiInterview(gid){const g=goals.find(x=>x.id===gid);if(!g||!AI)return;iv={id:gid,busy:true,qs:[],err:''};ivSheet();aiCtl=new AbortController();
  const prompt=`You are an expert coach about to build a plan for this goal. First learn what you need. ${ctxt()}
 GOAL: "${g.title}" by ${g.deadline}. Why / success: ${g.why||'not given'}.${gctx(g)}
-Ask 5 to 7 short, specific questions whose answers would most change the plan: starting level (ask them to name concrete things they can already do), resources and money, hours and when in the day, past attempts and what got in the way, who could help, what "done" looks like, and anything this goal needs that is unusual. Do not repeat what is already known. Return JSON only: {"questions":[{"q":"the question","hint":"an example answer in under 15 words"}]}`;
- try{const r=await AI.json(prompt,{signal:aiCtl.signal,modelTier:'default'});iv.qs=(Array.isArray(r.questions)?r.questions:[]).slice(0,7).filter(x=>x&&x.q).map(x=>({q:String(x.q).slice(0,200),hint:String(x.hint||'').slice(0,120)}));iv.busy=false;if(!iv.qs.length)iv.err='No questions came back. Try again.'}
+Ask 6 to 8 short, specific questions whose answers would most change the plan. Cover: starting level (ask them to name concrete things they can already do), the qualifications, certificates or courses they already hold, what this goal usually requires that they may not have (ask about it directly, for example which certifications they are considering), money and equipment, when in the day they can work, past attempts and what got in the way, who could help, and what "done" looks like. Do not ask for the date or hours a week: the form already has those fields. Do not repeat what is already known. Where a question has a few likely answers, add them as "options" (2 to 5 short choices). Return JSON only: {"questions":[{"q":"the question","hint":"an example answer in under 15 words","options":["optional short choice"]}]}`;
+ try{const r=await AI.json(prompt,{signal:aiCtl.signal,modelTier:'default'});iv.qs=(Array.isArray(r.questions)?r.questions:[]).slice(0,8).filter(x=>x&&x.q).map(x=>({q:String(x.q).slice(0,200),hint:String(x.hint||'').slice(0,120),options:(Array.isArray(x.options)?x.options:[]).slice(0,5).map(o=>String(o).slice(0,60)).filter(Boolean)}));iv.busy=false;if(!iv.qs.length)iv.err='No questions came back. Try again.'}
  catch(e){if(e&&e.name==='AbortError')return;iv.busy=false;iv.err=aiErr(e)}
  if($('#ov').classList.contains('on')&&iv&&iv.id===gid)ivSheet()}
 let iv=null;
 function ivSheet(){const g=goals.find(x=>x.id===iv.id);if(!g)return shut();
- sheet(`<form id="ivf" class="stack"><div class="mute small">${esc(g.title)}</div><h2 style="margin:0">Tell Claude about this goal</h2>
- ${iv.busy?`<div class="think"><i></i><span>Claude is working out what to ask…</span></div><button type="button" class="btn ghost" data-a="aistop">Cancel</button>`:
+ sheet(`<form id="ivf" class="stack"><div class="mute small">${esc(g.title)}</div><h2 style="margin:0">Tell the Scheme about this goal</h2>
+ ${iv.busy?`<div class="think"><i></i><span>The Scheme is working out what to ask…</span></div><button type="button" class="btn ghost" data-a="aistop">Cancel</button>`:
  iv.err?`<p>${esc(iv.err)}</p><div class="row"><button type="button" class="btn pri" data-a="interview" data-id="${g.id}">Try again</button><button type="button" class="btn ghost" data-a="close">Close</button></div>`:
- `<p class="small mute" style="margin:0">Answer what you can; skip the rest. Short answers are fine. Claude keeps these with the goal and uses them in every plan, guide and coaching tip.</p>
- ${iv.qs.map((x,i)=>`<div><label for="iq${i}">${esc(x.q)}</label><textarea id="iq${i}" name="a${i}" placeholder="${esc(x.hint)}" style="min-height:64px"></textarea></div>`).join('')}
- <div class="row"><button class="btn pri">Save answers</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div>`}</form>`)}
+ `<p class="small mute" style="margin:0">The Scheme made these questions for your goal. Answer what you can; skip the rest. ${hasK(g)?'It keeps your answers with the goal.':'Then it builds your path back from the date you set.'}</p>
+ <div class="row" style="gap:12px"><div style="flex:1"><label for="iv-d">Target date</label><input id="iv-d" type="date" name="deadline" value="${esc(g.deadline)}" min="${today()}" required></div><div style="flex:1"><label for="iv-h">Hours a week</label><input id="iv-h" name="hours" value="${esc(me.hours||'')}" placeholder="e.g. 10"></div></div>
+ ${iv.qs.map((x,i)=>`<div><label for="iq${i}">${esc(x.q)}</label>${x.options&&x.options.length?`<select id="iq${i}" name="a${i}"><option value="">Choose…</option>${x.options.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`:`<textarea id="iq${i}" name="a${i}" placeholder="${esc(x.hint)}" style="min-height:64px"></textarea>`}</div>`).join('')}
+ <div class="row"><button class="btn pri">${hasK(g)?'Save answers':'Build my path'}</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div>`}</form>`)}
 /* ---------- reminders (hosted version only): a timer on the server pushes a notification ---------- */
 const canRemind=()=>HOSTED&&!inClaude()&&!!tok&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const u8=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
@@ -679,10 +676,10 @@ async function remSave(v){
   await api('push',{method:'PUT',body:JSON.stringify({endpoint:sub.endpoint,enabled:true,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,morning:v.morning,evening:v.ev?v.evening:null})});
   toast('Reminders are on');shut()}catch(e){toast('Could not turn on reminders: '+(e.message||'try again'));}}
 function aiPanel(g){if(!AI)return'';const empty=!hasK(g);
- return`<div class="ai"><div class="lbl">Claude</div><h3>${empty?'Let Claude research this goal and draft the plan':'Ask Claude to fill gaps in this plan'}</h3>
+ return`<div class="ai"><div class="lbl">The Scheme</div><h3>${empty?'Let the Scheme research this goal and draft the plan':'Ask the Scheme to fill gaps in this plan'}</h3>
  <p class="small" style="margin:6px 0 12px">It works backwards from ${fmt(g.deadline)} to milestones, months, weeks and today's tasks, using what you've told it about yourself. You review the draft before anything is saved.</p>
- <div class="row"><button class="btn${g.context?'':' pri'}" data-a="interview" data-id="${g.id}">${g.context?'Update what Claude knows about this goal':'Tell Claude about this goal first'}</button><button class="btn${g.context?' pri':''}" data-a="aibreak" data-id="${g.id}">${empty?'Draft my plan':'Suggest more milestones'}</button></div>${g.context?`<details style="margin-top:10px"><summary>What Claude knows about this goal</summary><p class="small" style="white-space:pre-wrap;margin:0">${esc(g.context)}</p></details>`:'<p class="small mute" style="margin:10px 0 0">Plans get much better when Claude knows your starting point. It takes about 3 minutes.</p>'}</div>`}
-function meSheet(){sheet(`<form id="mef" class="stack"><h2 style="margin:0">What Claude knows about you</h2><p class="small mute" style="margin:0">Claude reads this every time it plans or coaches. My first guesses are marked; fix them.</p>
+ <div class="row"><button class="btn${g.context?'':' pri'}" data-a="interview" data-id="${g.id}">${g.context?'Update what the Scheme knows about this goal':'Tell the Scheme about this goal first'}</button><button class="btn${g.context?' pri':''}" data-a="aibreak" data-id="${g.id}">${empty?'Draft my plan':'Suggest more milestones'}</button></div>${g.context?`<details style="margin-top:10px"><summary>What the Scheme knows about this goal</summary><p class="small" style="white-space:pre-wrap;margin:0">${esc(g.context)}</p></details>`:'<p class="small mute" style="margin:10px 0 0">Plans get much better when the Scheme knows your starting point. It takes about 3 minutes.</p>'}</div>`}
+function meSheet(){sheet(`<form id="mef" class="stack"><h2 style="margin:0">What the Scheme knows about you</h2><p class="small mute" style="margin:0">The Scheme reads this every time it plans or coaches. My first guesses are marked; fix them.</p>
  <div><label for="m-nm">Your name</label><input id="m-nm" name="name" value="${esc(me.name||'')}"></div>
  <div><label for="m-a">About you: level, situation, constraints</label><textarea id="m-a" name="about" style="min-height:120px">${esc(me.about)}</textarea></div>
  <div><label for="m-h">Hours a week you can give these goals</label><input id="m-h" name="hours" value="${esc(me.hours)}"></div>
@@ -708,8 +705,8 @@ Give 3 to 5 suggestions that fit about a fifth of the weekly hours, skip anythin
    sug:(Array.isArray(r.suggestions)?r.suggestions:[]).slice(0,5).filter(s=>s&&s.text).map(s=>({text:String(s.text).slice(0,200),goal:gids.has(s.goal)?s.goal:goals[0].id,why:String(s.why||'').slice(0,200),added:false}))};
   try{localStorage.setItem('gs-coach',JSON.stringify(coach))}catch(e){}}
  catch(e){coach={err:aiErr(e)}}render()}
-function coachHTML(){if(!AI)return'';if(!coach)return`<div class="ai" style="margin:0 0 14px"><div class="lbl">Coach</div><h3>What should I do today?</h3><p class="small" style="margin:6px 0 12px">Claude looks at every goal, your pace and what's overdue, then suggests today's work.</p><button class="btn pri" data-a="coach">Ask Claude</button></div>`;
- if(coach.busy)return`<div class="ai" style="margin:0 0 14px"><div class="think"><i></i><span>Claude is looking at your goals…</span></div></div>`;
+function coachHTML(){if(!AI)return'';if(!coach)return`<div class="ai" style="margin:0 0 14px"><div class="lbl">Coach</div><h3>What should I do today?</h3><p class="small" style="margin:6px 0 12px">The Scheme looks at every goal, your pace and what's overdue, then suggests today's work.</p><button class="btn pri" data-a="coach">Ask the Scheme</button></div>`;
+ if(coach.busy)return`<div class="ai" style="margin:0 0 14px"><div class="think"><i></i><span>The Scheme is looking at your goals…</span></div></div>`;
  if(coach.err)return`<div class="ai" style="margin:0 0 14px"><p>${esc(coach.err)}</p><button class="btn" data-a="coach">Try again</button></div>`;
  const fo=coach.focus&&find(coach.focus.id);
  return`<div class="ai" style="margin:0 0 14px"><div class="lbl">Coach · today</div><h3>${esc(coach.headline)}</h3>${coach.warning?`<p class="small" style="color:var(--warn);font-weight:700;margin:6px 0 0">${esc(coach.warning)}</p>`:''}
@@ -742,7 +739,7 @@ function nodeSheet(id,parentId){const f=find(id||parentId);if(!f)return;const is
   <button type="button" class="btn" data-a="${n.day===t?'unpin':'pin'}" data-id="${id}">${n.day===t?'Remove from today':'Do today'}</button>${n.focus===t?'':`<button type="button" class="btn" data-a="focus" data-id="${id}">Make today's focus</button>`}
   ${depth<4?`<button type="button" class="btn" data-a="addkid" data-id="${id}">Add a ${LV[depth].toLowerCase()}</button>`:''}
   ${AI?`<button type="button" class="btn pri" data-a="guide" data-id="${id}">${n.guide?'Open guide':'Go deeper: how to do this'}</button>`:n.guide?`<button type="button" class="btn pri" data-a="guide" data-id="${id}">Open guide</button>`:''}
-  ${AI&&depth<4?`<button type="button" class="btn" data-a="aibreak" data-id="${id}">Break down with Claude</button>`:''}
+  ${AI&&depth<4?`<button type="button" class="btn" data-a="aibreak" data-id="${id}">Break down with the Scheme</button>`:''}
   ${(depth===1||depth===2)&&!hasK(n)?`<button type="button" class="btn" data-a="split" data-id="${id}">Split into ${depth===1?'months':'weeks'}</button>`:''}
   ${leaf?`<button type="button" class="btn" data-a="chk2" data-id="${id}">${n.done?'Mark not done':'Mark done'}</button>`:''}
   <button type="button" class="btn bad" data-a="del" data-id="${id}">Delete</button></div>`}</form>`)}
@@ -775,8 +772,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(e.
  if(a==='qag'){qaGoal=id;document.querySelectorAll('.chip[data-a=qag]').forEach(x=>x.classList.toggle('on',x===b));const hi=$('#qa [name=g]');if(hi)hi.value=id;return}
  if(a==='me')return meSheet();
  if(a==='settings')return settingsSheet();
- if(a==='okshow'){if(setg.shown&&setg.shown.id===id){setg.shown=null;setRender();return}api('keys/'+encodeURIComponent(id)+'/reveal').then(r=>{setg.shown={id,value:r.value};setRender()},er=>toast(er.message));return}
- if(a==='okdel'){api('keys/'+encodeURIComponent(id),{method:'DELETE'}).then(()=>{toast('Key deleted');settingsSheet()},er=>toast(er.message));return}
  if(a==='keyrm'){api('settings/key',{method:'DELETE'}).then(()=>{toast('Your key was removed');settingsSheet()},er=>toast(er.message));return}
  if(a==='pw')return pwSheet();
  if(a==='logout'){doLogout();return}
@@ -812,14 +807,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(e.
   arr.forEach(g=>{const i=goals.findIndex(x=>x.id===g.id);if(i<0)goals.push(g);else goals[i]=g;save(g)});render();toast('Restored '+arr.length+' goals',()=>{const keep=new Set(before.map(g=>g.id));goals.filter(g=>!keep.has(g.id)).forEach(g=>{goals=goals.filter(x=>x!==g);persist();if(col){pending.add(g.id);push(g.id)}});before.forEach(g=>{const i=goals.findIndex(x=>x.id===g.id);goals[i]=g;save(g)});render()})}catch(err){toast('That text is not a backup from this app')}return}
 });
 document.addEventListener('change',e=>{const c=e.target;if(c.dataset&&c.dataset.a==='chk'){const f=find(c.dataset.id);if(!f)return;f.n.done=c.checked;if(c.checked)f.n.doneAt=today();else delete f.n.doneAt;if(c.checked)burst(c);save(f.g);setTimeout(render,c.checked?260:0);if(c.checked){const gp=prog(f.g);toast(gp.d+' of '+gp.t+' steps done on '+f.g.title)}}});
+document.addEventListener('change',e=>{if(e.target.id==='k-p'){const o=e.target.selectedOptions[0],m=$('#k-m');if(o&&m)m.value=o.dataset.model||''}});
 document.addEventListener('submit',e=>{e.preventDefault();const fm=e.target,v=Object.fromEntries(new FormData(fm));
  if(fm.id==='authf'){doAuth(v);return}
- if(fm.id==='okf'){api('keys',{method:'PUT',body:JSON.stringify(v)}).then(()=>{toast('Key saved');settingsSheet()},er=>toast(er.message));return}
- if(fm.id==='keyf'){const b=fm.querySelector('.pri');if(b){b.disabled=true;b.textContent='Checking…'}api('settings/key',{method:'PUT',body:JSON.stringify({key:v.key})}).then(()=>{toast('Key saved. Claude is on.');AI=cloudAI();settingsSheet();soft()},er=>{toast(er.message);settingsSheet()});return}
+ if(fm.id==='keyf'){const b=fm.querySelector('.pri');if(b){b.disabled=true;b.textContent='Checking…'}api('settings/key',{method:'PUT',body:JSON.stringify({provider:v.provider,model:v.model,key:v.key})}).then(()=>{toast('Key saved. The Scheme is on.');AI=cloudAI();settingsSheet();soft()},er=>{toast(er.message);settingsSheet()});return}
  if(fm.id==='pwf'){api('auth/password',{method:'POST',body:JSON.stringify(v)}).then(()=>{shut();toast('Password changed. Other devices were signed out.')},er=>pwSheet(er.message));return}
- if(fm.id==='gf'){const id=fm.dataset.id;if(id){const g=goals.find(x=>x.id===id);Object.assign(g,{title:v.title.trim(),why:v.why.trim(),deadline:v.deadline,color:v.color});save(g)}
-  else{const g={id:uid(),order:Date.now(),title:v.title.trim(),why:v.why.trim(),deadline:v.deadline,color:v.color,created:today(),kids:[]};goals.push(g);save(g);location.hash='goal-'+g.id}
-  shut();render();return}
+ if(fm.id==='gf'){const id=fm.dataset.id;let newId=null;if(id){const g=goals.find(x=>x.id===id);Object.assign(g,{title:v.title.trim(),why:v.why.trim(),deadline:v.deadline,color:v.color});save(g)}
+  else{const g={id:uid(),order:Date.now(),title:v.title.trim(),why:v.why.trim(),deadline:v.deadline,color:v.color,created:today(),kids:[]};goals.push(g);save(g);location.hash='goal-'+g.id;newId=g.id}
+  shut();render();if(newId&&AI)setTimeout(()=>aiInterview(newId),60);return}
  if(fm.id==='nf'){const id=fm.dataset.id,f=find(id||fm.dataset.par);if(!f)return;
   if(id)Object.assign(f.n,{t:v.t.trim(),due:v.due,note:v.note.trim()});
   else{f.n.kids=f.n.kids||[];f.n.kids.push({id:uid(),t:v.t.trim(),due:v.due,note:v.note.trim(),kids:[]});delete f.n.done;open.add(f.n.id);saveOpen()}
@@ -827,8 +822,11 @@ document.addEventListener('submit',e=>{e.preventDefault();const fm=e.target,v=Ob
  if(fm.id==='back'){const g=goals.find(x=>x.id===fm.dataset.id);g.kids.push({id:uid(),t:v.t.trim(),due:v.due,kids:[]});save(g);render();const i=$('#back input[name=t]');if(i)i.focus();return}
  if(fm.id==='qa'){const g=goals.find(x=>x.id===v.g);if(!g)return;const tgt=addToday(g,v.t.trim());if(!tgt)return;render();toast('Added under '+tgt.t);const i=$('#qa input');if(i)i.focus();return}
  if(fm.id==='remf'){remSave(v);return}
- if(fm.id==='ivf'){const g=goals.find(x=>x.id===iv.id);if(!g)return;const add=iv.qs.map((x,i)=>(v['a'+i]||'').trim()?'Q: '+x.q+'\nA: '+v['a'+i].trim():'').filter(Boolean).join('\n');if(add){g.context=((g.context?g.context+'\n':'')+add).slice(-6000);save(g);toast('Saved. Claude will use this.')}iv=null;shut();render();return}
- if(fm.id==='mef'){me={name:v.name.trim(),about:v.about.trim(),hours:v.hours.trim()};try{localStorage.setItem(LSM,JSON.stringify(me))}catch(e){}if(col){profPending=true;col.doc('_profile').set(me).finally(()=>{profPending=false})}shut();toast('Saved. Claude will use this in every plan.');return}
+ if(fm.id==='ivf'){const g=goals.find(x=>x.id===iv.id);if(!g)return;const add=iv.qs.map((x,i)=>(v['a'+i]||'').trim()?'Q: '+x.q+'\nA: '+v['a'+i].trim():'').filter(Boolean).join('\n');const chain=!hasK(g);if(v.deadline&&/^\d{4}-\d{2}-\d{2}$/.test(v.deadline)&&v.deadline>=today())g.deadline=v.deadline;
+  if(typeof v.hours==='string'&&v.hours.trim()!==(me.hours||'')){me.hours=v.hours.trim();try{localStorage.setItem(LSM,JSON.stringify(me))}catch(e){}if(col){profPending=true;col.doc('_profile').set(me).finally(()=>{profPending=false})}}
+  if(add)g.context=((g.context?g.context+'\n':'')+add).slice(-6000);save(g);const gid=g.id;iv=null;shut();render();
+  if(chain&&AI)setTimeout(()=>aiBreak(gid),60);else toast('Saved. The Scheme will use this.');return}
+ if(fm.id==='mef'){me={name:v.name.trim(),about:v.about.trim(),hours:v.hours.trim()};try{localStorage.setItem(LSM,JSON.stringify(me))}catch(e){}if(col){profPending=true;col.doc('_profile').set(me).finally(()=>{profPending=false})}shut();toast('Saved. The Scheme will use this in every plan.');return}
 });
 function buzz(){try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}}
 function burst(el){buzz();if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;

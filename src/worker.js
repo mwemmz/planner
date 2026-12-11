@@ -4,7 +4,8 @@
 // /api/ai     asks Claude; the Anthropic key stays here as a secret and never reaches the browser
 import Anthropic from "@anthropic-ai/sdk";
 import { authenticate, signup, login, logout, changePassword, purgeExpired } from "./auth.js";
-import { keyFor, getSettings, saveKey, removeKey, listKeys, putKey, revealKey, deleteKey } from "./settings.js";
+import { keyFor, getSettings, saveKey, removeKey } from "./settings.js";
+import { complete, ProviderError } from "./providers.js";
 import { buildDigest, loadGoals, runReminders, sendPush, localParts } from "./reminders.js";
 
 const json = (body, status = 200) =>
@@ -81,15 +82,27 @@ async function digest(env, uid) {
 
 async function ai(request, env, uid) {
   if (request.method !== "POST") return json({ error: "method not allowed" }, 405);
-  const { key, broken } = await keyFor(env, uid);
+  const { key, broken, provider, model } = await keyFor(env, uid);
   if (broken) return json({ error: "bad_key", message: "Your saved key can't be read any more. Save it again in Settings." }, 502);
-  if (!key) return json({ error: "no_key", message: "Add your Claude API key in Settings (the gear)." }, 503);
+  if (!key) return json({ error: "no_key", message: "Add your AI key in Settings (the gear)." }, 503);
   const { prompt, effort } = await request.json();
   if (typeof prompt !== "string" || !prompt || prompt.length > 60000) return json({ error: "bad prompt" }, 400);
+  if (provider !== "claude") {
+    try { return json(await complete(env, { provider, key, model, prompt })); }
+    catch (err) {
+      if (err instanceof ProviderError) {
+        if (err.code === "bad_key") return json({ error: "bad_key", message: "The provider rejected your key. Check it in Settings." }, 502);
+        if (err.code === "rate_limited") return json({ error: "rate_limited" }, 429);
+        console.error(JSON.stringify({ event: "ai_error", provider, status: err.status }));
+        return json({ error: "api_error", message: "The provider could not answer. Check the model name in Settings." }, 502);
+      }
+      throw err;
+    }
+  }
   const client = new Anthropic({ apiKey: key });
   try {
     const msg = await client.beta.messages.create({
-      model: env.CLAUDE_MODEL || "claude-opus-5-5",
+      model,
       max_tokens: 16000,
       output_config: { effort: ["low", "medium", "high"].includes(effort) ? effort : "medium" },
       // If a safety check declines, the API retries on a suitable fallback model in the same call.
@@ -128,11 +141,6 @@ export default {
       if (url.pathname === "/api/auth/password" && request.method === "POST") return reply(await changePassword(auth, await readJson(request), env));
       const uid = auth.user.id;
       if (url.pathname === "/api/ai") return await ai(request, env, uid);
-      if (url.pathname === "/api/keys" && request.method === "GET") return reply(await listKeys(env, uid));
-      if (url.pathname === "/api/keys" && request.method === "PUT") return reply(await putKey(env, uid, await readJson(request)));
-      const km = url.pathname.match(/^\/api\/keys\/([A-Za-z0-9-]{1,64})(\/reveal)?$/);
-      if (km && km[2] && request.method === "GET") return reply(await revealKey(env, uid, km[1]));
-      if (km && !km[2] && request.method === "DELETE") return reply(await deleteKey(env, uid, km[1]));
       if (url.pathname === "/api/settings" && request.method === "GET") return reply(await getSettings(env, uid));
       if (url.pathname === "/api/settings/key" && request.method === "PUT") return reply(await saveKey(env, uid, await readJson(request)));
       if (url.pathname === "/api/settings/key" && request.method === "DELETE") return reply(await removeKey(env, uid));

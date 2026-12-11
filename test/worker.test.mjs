@@ -189,7 +189,7 @@ test("your key is checked, stored encrypted, shown only as its last 4, and can b
   assert.ok(!JSON.stringify(stored).includes(GOOD_KEY));
   assert.equal(stored.last4, "WXYZ");
   const s = await (await call(e, "/api/settings")).json();
-  assert.deepEqual(s.ownKey, { last4: "WXYZ" });
+  assert.deepEqual(s.ownKey, { last4: "WXYZ", provider: "claude", model: "claude-opus-5-5" });
   assert.ok(!JSON.stringify(s).includes("sk-ant"));
   assert.equal((await call(e, "/api/settings/key", { method: "DELETE" })).status, 200);
   assert.equal((await (await call(e, "/api/settings")).json()).ownKey, null);
@@ -216,32 +216,40 @@ test("without your own key the server's key is used", async () => {
   assert.equal((await keyFor(e, "someone")).key, "sk-ant-server");
 });
 
-const keys = (e, path, opt = {}, token) => call(e, "/api/keys" + path, opt, token);
-const putAny = (e, body, token) => keys(e, "", { method: "PUT", body: JSON.stringify(body) }, token);
-
-test("other API keys need SETTINGS_KEY, and bad names or values are refused", async () => {
-  assert.equal((await keys(env(), "")).status, 503);
+test("OpenAI and Gemini keys can be saved with a model name, and the AI route calls the right provider", async () => {
   const e = env({ SETTINGS_KEY: "a-long-random-secret-for-tests" });
-  assert.equal((await putAny(e, { name: "", value: "abcdefgh" })).status, 400);
-  assert.equal((await putAny(e, { name: "Search", value: "abc" })).status, 400);
+  const real = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push([String(url), init]);
+    if (String(url).includes("/chat/completions")) return new Response(JSON.stringify({ choices: [{ message: { content: "hello from openai" } }] }), { status: 200 });
+    if (String(url).includes(":generateContent")) return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "hello from gemini" }] } }] }), { status: 200 });
+    return new Response("{}", { status: 200 });
+  };
+  try {
+    const ask = async () => (await call(e, "/api/ai", { method: "POST", body: JSON.stringify({ prompt: "hi" }) })).json();
+    assert.equal((await put(e, { provider: "openai", model: "my-model-1", key: "sk-" + "o".repeat(30) })).status, 200);
+    assert.equal((await ask()).text, "hello from openai");
+    const oa = calls.find((c) => c[0].includes("/chat/completions"));
+    assert.equal(JSON.parse(oa[1].body).model, "my-model-1");
+    assert.match(oa[1].headers.authorization, /^Bearer sk-o+$/);
+    assert.equal((await put(e, { provider: "gemini", key: "A" + "g".repeat(38) })).status, 200);
+    assert.equal((await ask()).text, "hello from gemini");
+    assert.ok(calls.some((c) => c[0].includes("/models/gemini-3.6-flash:generateContent")));
+    const s = await (await call(e, "/api/settings")).json();
+    assert.equal(s.ownKey.provider, "gemini");
+    assert.equal((await put(e, { provider: "openai", key: "short" })).status, 400);
+  } finally { globalThis.fetch = real; }
 });
 
-test("other API keys are stored encrypted, listed by last 4, shown to the owner only, and deletable", async () => {
+test("a provider that rejects the key gives a clear answer", async () => {
   const e = env({ SETTINGS_KEY: "a-long-random-secret-for-tests" });
-  const ann = await login(e, "ann@example.com"), bob = await login(e, "bob@example.com");
-  assert.equal((await putAny(e, { name: "Search API", value: "tvly-SECRET-VALUE-1234" }, ann)).status, 200);
-  const stored = await e.DB.prepare("SELECT * FROM api_keys").first();
-  assert.ok(!JSON.stringify(stored).includes("SECRET-VALUE"));
-  const list = await (await keys(e, "", {}, ann)).json();
-  assert.deepEqual(list.keys.map((k) => [k.name, k.last4]), [["Search API", "1234"]]);
-  assert.ok(!JSON.stringify(list).includes("SECRET"));
-  const id = list.keys[0].id;
-  assert.equal((await (await keys(e, `/${id}/reveal`, {}, ann)).json()).value, "tvly-SECRET-VALUE-1234");
-  assert.equal((await keys(e, `/${id}/reveal`, {}, bob)).status, 404); // someone else's key
-  assert.equal((await keys(e, `/${id}`, { method: "DELETE" }, bob)).status, 200); // does nothing for Bob
-  assert.equal((await (await keys(e, "", {}, ann)).json()).keys.length, 1);
-  await putAny(e, { name: "Search API", value: "new-value-9999" }, ann); // same name replaces it
-  assert.equal((await (await keys(e, "", {}, ann)).json()).keys[0].last4, "9999");
-  assert.equal((await keys(e, `/${id}`, { method: "DELETE" }, ann)).status, 200);
-  assert.equal((await (await keys(e, "", {}, ann)).json()).keys.length, 0);
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url) => new Response("{}", { status: String(url).includes("/chat/completions") ? 401 : 200 });
+  try {
+    await put(e, { provider: "openai", key: "sk-" + "o".repeat(30) });
+    const r = await call(e, "/api/ai", { method: "POST", body: JSON.stringify({ prompt: "hi" }) });
+    assert.equal(r.status, 502);
+    assert.equal((await r.json()).error, "bad_key");
+  } finally { globalThis.fetch = real; }
 });

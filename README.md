@@ -76,10 +76,14 @@ Then open the app on your phone, go to **Goals, Reminders**, pick your times and
 - Goals saved before accounts existed are given to the first account created.
 - There is no password reset by email yet. If someone forgets theirs, delete their row in the `users` table (`wrangler d1 execute grand-scheme --remote --command "DELETE FROM users WHERE email='...'"`) and they can sign up again, but their goals stay under the old id.
 
-## Your own Claude API key (Settings gear)
+## Your own AI key (Settings gear)
 
-Tap the gear, then **Claude API key**. The key is checked with Anthropic, encrypted (AES-256-GCM) and stored per account. The app can save or remove it but can never read it back; only the last 4 characters are shown. Claude features use your own key first, then fall back to the server's `ANTHROPIC_API_KEY` if one is set.
+Tap the gear, then **AI key**. Pick a provider (Claude, OpenAI or Gemini), check the model name, and paste your key. It is checked with the provider, encrypted (AES-256-GCM) and stored per account. The app can save or remove it but can never read it back; only the last 4 characters are shown. The Scheme (the app's assistant) uses your key first, then the server's `ANTHROPIC_API_KEY` if one is set.
 
 One-time setup: add a secret named `SETTINGS_KEY` (any random text, 30 or more characters) to the Worker. It is the lock for the stored keys. If you change it, saved keys can no longer be read and must be saved again.
 
-**Other API keys.** The same Settings sheet has an "Other API keys" list for any named key (for example a search API). They are encrypted the same way and only their owner can show or delete them. Only the Claude key is used by the app today.
+Only the Claude path has been tested against the real service. OpenAI and Gemini are tested against stand-ins, and their default model names may need changing in the Model box.
+
+## Guided planning
+
+Creating a goal starts a short guided flow: the Scheme writes questions for that goal (including which certifications you hold or need), you set the target date and hours a week in the same form, and it then drafts a path back from the date, with certifications as dated milestones.
