@@ -215,3 +215,33 @@ test("without your own key the server's key is used", async () => {
   const { keyFor } = await import("../src/settings.js");
   assert.equal((await keyFor(e, "someone")).key, "sk-ant-server");
 });
+
+const keys = (e, path, opt = {}, token) => call(e, "/api/keys" + path, opt, token);
+const putAny = (e, body, token) => keys(e, "", { method: "PUT", body: JSON.stringify(body) }, token);
+
+test("other API keys need SETTINGS_KEY, and bad names or values are refused", async () => {
+  assert.equal((await keys(env(), "")).status, 503);
+  const e = env({ SETTINGS_KEY: "a-long-random-secret-for-tests" });
+  assert.equal((await putAny(e, { name: "", value: "abcdefgh" })).status, 400);
+  assert.equal((await putAny(e, { name: "Search", value: "abc" })).status, 400);
+});
+
+test("other API keys are stored encrypted, listed by last 4, shown to the owner only, and deletable", async () => {
+  const e = env({ SETTINGS_KEY: "a-long-random-secret-for-tests" });
+  const ann = await login(e, "ann@example.com"), bob = await login(e, "bob@example.com");
+  assert.equal((await putAny(e, { name: "Search API", value: "tvly-SECRET-VALUE-1234" }, ann)).status, 200);
+  const stored = await e.DB.prepare("SELECT * FROM api_keys").first();
+  assert.ok(!JSON.stringify(stored).includes("SECRET-VALUE"));
+  const list = await (await keys(e, "", {}, ann)).json();
+  assert.deepEqual(list.keys.map((k) => [k.name, k.last4]), [["Search API", "1234"]]);
+  assert.ok(!JSON.stringify(list).includes("SECRET"));
+  const id = list.keys[0].id;
+  assert.equal((await (await keys(e, `/${id}/reveal`, {}, ann)).json()).value, "tvly-SECRET-VALUE-1234");
+  assert.equal((await keys(e, `/${id}/reveal`, {}, bob)).status, 404); // someone else's key
+  assert.equal((await keys(e, `/${id}`, { method: "DELETE" }, bob)).status, 200); // does nothing for Bob
+  assert.equal((await (await keys(e, "", {}, ann)).json()).keys.length, 1);
+  await putAny(e, { name: "Search API", value: "new-value-9999" }, ann); // same name replaces it
+  assert.equal((await (await keys(e, "", {}, ann)).json()).keys[0].last4, "9999");
+  assert.equal((await keys(e, `/${id}`, { method: "DELETE" }, ann)).status, 200);
+  assert.equal((await (await keys(e, "", {}, ann)).json()).keys.length, 0);
+});

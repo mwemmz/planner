@@ -347,7 +347,7 @@ function pwSheet(msg){sheet(`<form id="pwf" class="stack"><h2 style="margin:0">C
  <div class="row"><button class="btn pri">Change password</button><button type="button" class="btn ghost" data-a="close">Cancel</button></div></form>`)}
 /* ---------- settings (the gear) ---------- */
 let setg=null;
-async function settingsSheet(){setg=null;setRender();if(HOSTED&&!inClaude()&&tok){try{setg=await api('settings')}catch(e){setg={err:e.message}}setRender()}}
+async function settingsSheet(){setg=null;setRender();if(HOSTED&&!inClaude()&&tok){try{setg=await api('settings');if(setg.canStore){const k=await api('keys');setg.keys=k.keys}}catch(e){setg={err:e.message}}setRender()}}
 function keyCard(){if(!HOSTED||inClaude()||!tok)return'';
  if(!setg)return`<div class="card"><b>Claude API key</b><div class="think" style="margin-top:8px"><i></i><span>Loading…</span></div></div>`;
  if(setg.err)return`<div class="card"><b>Claude API key</b><p class="small" style="margin:6px 0 0;color:var(--warn)">${esc(setg.err)}</p></div>`;
@@ -357,11 +357,18 @@ function keyCard(){if(!HOSTED||inClaude()||!tok)return'';
  <p class="small mute" style="margin:0">Get a key at console.anthropic.com. It is stored encrypted and never shown again. Only the last 4 characters appear here.</p>
  <div><label for="k-k">${setg.ownKey?'Replace your key':'Paste your key'}</label><input id="k-k" name="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..." required></div>
  <div class="row"><button class="btn pri">Save key</button>${setg.ownKey?'<button type="button" class="btn bad" data-a="keyrm">Remove my key</button>':''}</div></form>`}
+function otherKeys(){if(!setg||!setg.canStore||!setg.keys)return'';
+ const row=k=>`<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:120px"><b style="font-size:15px">${esc(k.name)}</b><div class="small mute">ending ${esc(k.last4)}</div></div><button type="button" class="btn" data-a="okshow" data-id="${esc(k.id)}">${setg.shown&&setg.shown.id===k.id?'Hide':'Show'}</button><button type="button" class="btn bad" data-a="okdel" data-id="${esc(k.id)}">Delete</button></div>${setg.shown&&setg.shown.id===k.id?`<input readonly value="${esc(setg.shown.value)}" aria-label="${esc(k.name)} key" onfocus="this.select()">`:''}`;
+ return`<div class="card stack"><b>Other API keys</b><p class="small mute" style="margin:0">Keep any other keys here, each with a name. They are stored encrypted and only you can show them. Only the Claude key is used by the app today; the rest are stored safely for features to come.</p>
+ ${setg.keys.length?setg.keys.map(row).join(''):'<p class="small mute" style="margin:0">No other keys yet.</p>'}
+ <form id="okf" class="stack"><div><label for="o-n">Name</label><input id="o-n" name="name" maxlength="40" placeholder="e.g. Search API" required></div>
+ <div><label for="o-v">Key</label><input id="o-v" name="value" type="password" autocomplete="off" spellcheck="false" required></div>
+ <button class="btn pri">Add key</button></form></div>`}
 function acctBlock(){if(!HOSTED||inClaude())return'';
  return tok&&acct?`<div class="card"><b>Account</b><p class="small" style="margin:4px 0 12px">Signed in as ${esc(acct.email)}</p><div class="row"><button class="btn" data-a="pw">Change password</button><button class="btn" data-a="logout">Log out</button></div></div>`
  :`<div class="card"><b>Account</b><p class="small" style="margin:4px 0 12px">Goals are saved on this device only. Sign in to keep them safe and use them anywhere.</p><button class="btn pri" data-a="signin">Sign in or create an account</button></div>`}
 function setRender(){sheet(`<div class="stack"><h2 style="margin:0">Settings</h2>
- ${keyCard()}${acctBlock()}
+ ${keyCard()}${otherKeys()}${acctBlock()}
  <div class="card"><b>Look</b><p class="small" style="margin:4px 0 12px">Pick a theme. Each one changes the colours and the charts.</p><button class="btn" data-a="skins">Choose theme</button></div>
  <div class="card"><b>About you</b><p class="small" style="margin:4px 0 12px">What Claude knows about you when it plans.</p><div class="row"><button class="btn" data-a="me">Edit</button>${canRemind()?'<button class="btn" data-a="rem">Reminders</button>':''}</div></div>
  <button type="button" class="btn ghost" data-a="close">Close</button></div>`)}
@@ -760,6 +767,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(e.
  if(a==='qag'){qaGoal=id;document.querySelectorAll('.chip[data-a=qag]').forEach(x=>x.classList.toggle('on',x===b));const hi=$('#qa [name=g]');if(hi)hi.value=id;return}
  if(a==='me')return meSheet();
  if(a==='settings')return settingsSheet();
+ if(a==='okshow'){if(setg.shown&&setg.shown.id===id){setg.shown=null;setRender();return}api('keys/'+encodeURIComponent(id)+'/reveal').then(r=>{setg.shown={id,value:r.value};setRender()},er=>toast(er.message));return}
+ if(a==='okdel'){api('keys/'+encodeURIComponent(id),{method:'DELETE'}).then(()=>{toast('Key deleted');settingsSheet()},er=>toast(er.message));return}
  if(a==='keyrm'){api('settings/key',{method:'DELETE'}).then(()=>{toast('Your key was removed');settingsSheet()},er=>toast(er.message));return}
  if(a==='pw')return pwSheet();
  if(a==='logout'){doLogout();return}
@@ -797,6 +806,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(e.
 document.addEventListener('change',e=>{const c=e.target;if(c.dataset&&c.dataset.a==='chk'){const f=find(c.dataset.id);if(!f)return;f.n.done=c.checked;if(c.checked)f.n.doneAt=today();else delete f.n.doneAt;if(c.checked)burst(c);save(f.g);setTimeout(render,c.checked?260:0);if(c.checked){const gp=prog(f.g);toast(gp.d+' of '+gp.t+' steps done on '+f.g.title)}}});
 document.addEventListener('submit',e=>{e.preventDefault();const fm=e.target,v=Object.fromEntries(new FormData(fm));
  if(fm.id==='authf'){doAuth(v);return}
+ if(fm.id==='okf'){api('keys',{method:'PUT',body:JSON.stringify(v)}).then(()=>{toast('Key saved');settingsSheet()},er=>toast(er.message));return}
  if(fm.id==='keyf'){const b=fm.querySelector('.pri');if(b){b.disabled=true;b.textContent='Checking…'}api('settings/key',{method:'PUT',body:JSON.stringify({key:v.key})}).then(()=>{toast('Key saved. Claude is on.');AI=cloudAI();settingsSheet();soft()},er=>{toast(er.message);settingsSheet()});return}
  if(fm.id==='pwf'){api('auth/password',{method:'POST',body:JSON.stringify(v)}).then(()=>{shut();toast('Password changed. Other devices were signed out.')},er=>pwSheet(er.message));return}
  if(fm.id==='gf'){const id=fm.dataset.id;if(id){const g=goals.find(x=>x.id===id);Object.assign(g,{title:v.title.trim(),why:v.why.trim(),deadline:v.deadline,color:v.color});save(g)}

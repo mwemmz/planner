@@ -4,7 +4,7 @@
 // /api/ai     asks Claude; the Anthropic key stays here as a secret and never reaches the browser
 import Anthropic from "@anthropic-ai/sdk";
 import { authenticate, signup, login, logout, changePassword, purgeExpired } from "./auth.js";
-import { keyFor, getSettings, saveKey, removeKey } from "./settings.js";
+import { keyFor, getSettings, saveKey, removeKey, listKeys, putKey, revealKey, deleteKey } from "./settings.js";
 import { buildDigest, loadGoals, runReminders, sendPush, localParts } from "./reminders.js";
 
 const json = (body, status = 200) =>
@@ -128,6 +128,11 @@ export default {
       if (url.pathname === "/api/auth/password" && request.method === "POST") return reply(await changePassword(auth, await readJson(request), env));
       const uid = auth.user.id;
       if (url.pathname === "/api/ai") return await ai(request, env, uid);
+      if (url.pathname === "/api/keys" && request.method === "GET") return reply(await listKeys(env, uid));
+      if (url.pathname === "/api/keys" && request.method === "PUT") return reply(await putKey(env, uid, await readJson(request)));
+      const km = url.pathname.match(/^\/api\/keys\/([A-Za-z0-9-]{1,64})(\/reveal)?$/);
+      if (km && km[2] && request.method === "GET") return reply(await revealKey(env, uid, km[1]));
+      if (km && !km[2] && request.method === "DELETE") return reply(await deleteKey(env, uid, km[1]));
       if (url.pathname === "/api/settings" && request.method === "GET") return reply(await getSettings(env, uid));
       if (url.pathname === "/api/settings/key" && request.method === "PUT") return reply(await saveKey(env, uid, await readJson(request)));
       if (url.pathname === "/api/settings/key" && request.method === "DELETE") return reply(await removeKey(env, uid));

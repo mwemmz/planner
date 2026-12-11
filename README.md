@@ -81,3 +81,5 @@ Then open the app on your phone, go to **Goals, Reminders**, pick your times and
 Tap the gear, then **Claude API key**. The key is checked with Anthropic, encrypted (AES-256-GCM) and stored per account. The app can save or remove it but can never read it back; only the last 4 characters are shown. Claude features use your own key first, then fall back to the server's `ANTHROPIC_API_KEY` if one is set.
 
 One-time setup: add a secret named `SETTINGS_KEY` (any random text, 30 or more characters) to the Worker. It is the lock for the stored keys. If you change it, saved keys can no longer be read and must be saved again.
+
+**Other API keys.** The same Settings sheet has an "Other API keys" list for any named key (for example a search API). They are encrypted the same way and only their owner can show or delete them. Only the Claude key is used by the app today.

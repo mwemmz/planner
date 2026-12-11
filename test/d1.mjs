@@ -14,6 +14,7 @@ export function makeDB() {
     db.exec(readFileSync(new URL("../migrations/" + f, import.meta.url), "utf8"));
   }
   return {
+    async batch(statements) { const r = []; for (const st of statements) r.push(await st.run()); return r; },
     prepare(sql) {
       const st = db.prepare(sql);
       let args = [];
