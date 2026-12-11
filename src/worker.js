@@ -82,13 +82,13 @@ async function digest(env, uid) {
 
 async function ai(request, env, uid) {
   if (request.method !== "POST") return json({ error: "method not allowed" }, 405);
-  const { key, broken, provider, model } = await keyFor(env, uid);
+  const { key, broken, provider, model, baseUrl } = await keyFor(env, uid);
   if (broken) return json({ error: "bad_key", message: "Your saved key can't be read any more. Save it again in Settings." }, 502);
   if (!key) return json({ error: "no_key", message: "Add your AI key in Settings (the gear)." }, 503);
   const { prompt, effort } = await request.json();
   if (typeof prompt !== "string" || !prompt || prompt.length > 60000) return json({ error: "bad prompt" }, 400);
   if (provider !== "claude") {
-    try { return json(await complete(env, { provider, key, model, prompt })); }
+    try { return json(await complete(env, { provider, key, model, prompt, baseUrl })); }
     catch (err) {
       if (err instanceof ProviderError) {
         if (err.code === "bad_key") return json({ error: "bad_key", message: "The provider rejected your key. Check it in Settings." }, 502);

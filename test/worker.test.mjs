@@ -189,7 +189,7 @@ test("your key is checked, stored encrypted, shown only as its last 4, and can b
   assert.ok(!JSON.stringify(stored).includes(GOOD_KEY));
   assert.equal(stored.last4, "WXYZ");
   const s = await (await call(e, "/api/settings")).json();
-  assert.deepEqual(s.ownKey, { last4: "WXYZ", provider: "claude", model: "claude-opus-5-5" });
+  assert.deepEqual(s.ownKey, { last4: "WXYZ", provider: "claude", model: "claude-opus-5-5", baseUrl: null });
   assert.ok(!JSON.stringify(s).includes("sk-ant"));
   assert.equal((await call(e, "/api/settings/key", { method: "DELETE" })).status, 200);
   assert.equal((await (await call(e, "/api/settings")).json()).ownKey, null);
@@ -251,5 +251,32 @@ test("a provider that rejects the key gives a clear answer", async () => {
     const r = await call(e, "/api/ai", { method: "POST", body: JSON.stringify({ prompt: "hi" }) });
     assert.equal(r.status, 502);
     assert.equal((await r.json()).error, "bad_key");
+  } finally { globalThis.fetch = real; }
+});
+
+test("any OpenAI-compatible service works with your own address, model and key", async () => {
+  const e = env({ SETTINGS_KEY: "a-long-random-secret-for-tests" });
+  const real = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push([String(url), init]);
+    if (String(url).endsWith("/chat/completions")) return new Response(JSON.stringify({ choices: [{ message: { content: "hello from custom" } }] }), { status: 200 });
+    return new Response("{}", { status: 200 });
+  };
+  try {
+    const bad = (extra) => put(e, { provider: "custom", key: "my-secret-key-123", model: "m1", baseUrl: "https://api.example.com/v1", ...extra });
+    for (const baseUrl of ["http://api.example.com/v1", "https://localhost/v1", "https://127.0.0.1/v1", "https://192.168.1.5/v1", "https://user:pw@api.example.com/v1", "https://internal/v1", "nonsense", ""]) {
+      assert.equal((await bad({ baseUrl })).status, 400, baseUrl);
+    }
+    assert.equal((await bad({ model: "" })).status, 400);
+    assert.equal((await bad({})).status, 200);
+    const r = await (await call(e, "/api/ai", { method: "POST", body: JSON.stringify({ prompt: "hi" }) })).json();
+    assert.equal(r.text, "hello from custom");
+    const c = calls.find((x) => x[0].endsWith("/chat/completions"));
+    assert.equal(c[0], "https://api.example.com/v1/chat/completions");
+    assert.equal(JSON.parse(c[1].body).model, "m1");
+    assert.equal(c[1].headers.authorization, "Bearer my-secret-key-123");
+    const s = await (await call(e, "/api/settings")).json();
+    assert.equal(s.ownKey.baseUrl, "https://api.example.com/v1");
   } finally { globalThis.fetch = real; }
 });

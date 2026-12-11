@@ -3,7 +3,7 @@
 // so a copy of the database (for example a backup file) does not contain a usable key.
 // The browser can save or remove the key but can never read it back; only the last 4 characters are shown.
 
-import { PROVIDERS, MODEL_FORMAT, keyAccepted } from "./providers.js";
+import { PROVIDERS, MODEL_FORMAT, keyAccepted, cleanBaseUrl } from "./providers.js";
 
 const enc = new TextEncoder();
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -47,7 +47,7 @@ export async function keyFor(env, uid) {
       try {
         const text = await open(env, uid, row.key_enc);
         const v = text.startsWith("{") ? JSON.parse(text) : { provider: "claude", key: text };
-        return { key: v.key, provider: v.provider || "claude", model: v.model || PROVIDERS[v.provider || "claude"].model, own: true };
+        return { key: v.key, provider: v.provider || "claude", model: v.model || PROVIDERS[v.provider || "claude"].model, baseUrl: v.baseUrl, own: true };
       } catch { return { key: null, provider: "claude", own: true, broken: true }; } // SETTINGS_KEY changed: the saved key cannot be read any more
     }
   }
@@ -64,7 +64,7 @@ export async function getSettings(env, uid) {
     const row = await env.DB.prepare("SELECT last4 FROM user_keys WHERE user_id = ?1").bind(uid).first();
     if (row) {
       const k = await keyFor(env, uid);
-      own = { last4: row.last4, provider: k.provider, model: k.model };
+      own = { last4: row.last4, provider: k.provider, model: k.model, baseUrl: k.baseUrl || null };
     }
   }
   return out(200, { canStore, ownKey: own, serverKey: !!env.ANTHROPIC_API_KEY, providers: Object.fromEntries(Object.entries(PROVIDERS).map(([id, p]) => [id, { label: p.label, model: p.model }])) });
@@ -76,14 +76,20 @@ export async function saveKey(env, uid, body, fetchImpl = fetch) {
   const P = PROVIDERS[provider];
   const key = typeof body.key === "string" ? body.key.trim() : "";
   const model = typeof body.model === "string" && body.model.trim() ? body.model.trim() : P.model;
+  let baseUrl;
+  if (P.needsUrl) {
+    baseUrl = cleanBaseUrl(body.baseUrl);
+    if (!baseUrl) return out(400, { error: "bad_url", message: "Enter the provider's web address, starting with https:// (for example https://openrouter.ai/api/v1)." });
+    if (!(typeof body.model === "string" && body.model.trim())) return out(400, { error: "bad_model", message: "Enter the model name this provider uses." });
+  }
   if (!P.format.test(key)) return out(400, { error: "bad_key_format", message: `That doesn't look like a ${P.label} key.` });
   if (!MODEL_FORMAT.test(model)) return out(400, { error: "bad_model", message: "That model name has odd characters in it." });
-  if (!(await keyAccepted(env, provider, key, fetchImpl))) return out(400, { error: "key_rejected", message: `${P.label} did not accept that key. Check it and try again.` });
+  if (!(await keyAccepted(env, provider, key, fetchImpl, baseUrl))) return out(400, { error: "key_rejected", message: `${P.label} did not accept that key. Check it and try again.` });
   await ensureTable(env);
   await env.DB.prepare(
     "INSERT INTO user_keys (user_id, key_enc, last4, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(user_id) DO UPDATE SET key_enc = excluded.key_enc, last4 = excluded.last4, updated_at = excluded.updated_at"
-  ).bind(uid, await seal(env, uid, JSON.stringify({ provider, model, key })), key.slice(-4), Date.now()).run();
-  return out(200, { ok: true, last4: key.slice(-4), provider, model });
+  ).bind(uid, await seal(env, uid, JSON.stringify({ provider, model, key, ...(baseUrl ? { baseUrl } : {}) })), key.slice(-4), Date.now()).run();
+  return out(200, { ok: true, last4: key.slice(-4), provider, model, baseUrl: baseUrl || null });
 }
 
 export async function removeKey(env, uid) {

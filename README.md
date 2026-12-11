@@ -78,7 +78,7 @@ Then open the app on your phone, go to **Goals, Reminders**, pick your times and
 
 ## Your own AI key (Settings gear)
 
-Tap the gear, then **AI key**. Pick a provider (Claude, OpenAI or Gemini), check the model name, and paste your key. It is checked with the provider, encrypted (AES-256-GCM) and stored per account. The app can save or remove it but can never read it back; only the last 4 characters are shown. The Scheme (the app's assistant) uses your key first, then the server's `ANTHROPIC_API_KEY` if one is set.
+Tap the gear, then **AI key**. Pick a provider (Claude, OpenAI, Gemini, or **Other** for any OpenAI-compatible service such as OpenRouter, Groq, Together, Mistral or DeepSeek), check the model name, and paste your key. For Other, also type the provider's web address (https only, usually ending in /v1). It is checked with the provider, encrypted (AES-256-GCM) and stored per account. The app can save or remove it but can never read it back; only the last 4 characters are shown. The Scheme (the app's assistant) uses your key first, then the server's `ANTHROPIC_API_KEY` if one is set.
 
 One-time setup: add a secret named `SETTINGS_KEY` (any random text, 30 or more characters) to the Worker. It is the lock for the stored keys. If you change it, saved keys can no longer be read and must be saved again.
 
