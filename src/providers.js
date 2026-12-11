@@ -16,7 +16,8 @@ export function cleanBaseUrl(text) {
   if (!h.includes(".") || /^[\d.]+$/.test(h) || h.includes(":") || /(^|\.)(localhost|local|internal|localdomain)$/i.test(h)) return null;
   return (u.origin + u.pathname).replace(/\/+$/, "");
 }
-export const MODEL_FORMAT = /^[A-Za-z0-9._:-]{1,80}$/;
+// Model names like "anthropic/claude-sonnet" (OpenRouter) or "llama3:8b" (Ollama) use / : @ + as well as letters and digits.
+export const MODEL_FORMAT = /^[A-Za-z0-9._:/@+-]{1,100}$/;
 
 const base = (env, name, dflt) => (env[name] || dflt).replace(/\/$/, "");
 
@@ -55,7 +56,7 @@ export async function complete(env, { provider, key, model, prompt, baseUrl }, f
       body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }] }),
     });
   } else if (provider === "gemini") {
-    r = await fetchImpl(base(env, "GEMINI_API_BASE", "https://generativelanguage.googleapis.com") + `/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    r = await fetchImpl(base(env, "GEMINI_API_BASE", "https://generativelanguage.googleapis.com") + `/v1beta/models/${encodeURIComponent(model.replace(/^models\//, ""))}:generateContent`, {
       method: "POST",
       headers: { "x-goog-api-key": key, "content-type": "application/json" },
       body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }] }),

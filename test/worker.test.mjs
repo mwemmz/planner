@@ -269,6 +269,9 @@ test("any OpenAI-compatible service works with your own address, model and key",
       assert.equal((await bad({ baseUrl })).status, 400, baseUrl);
     }
     assert.equal((await bad({ model: "" })).status, 400);
+    assert.equal((await bad({ model: "bad name!" })).status, 400);
+    assert.equal((await bad({ model: "meta-llama/llama-3.3-70b:free" })).status, 200); // slashes and colons are normal in model names
+    assert.equal((await put(e, { provider: "custom", key: "my-secret-key-123", model: "m1", baseUrl: "https://api.example.com/v1" })).status, 200);
     assert.equal((await bad({})).status, 200);
     const r = await (await call(e, "/api/ai", { method: "POST", body: JSON.stringify({ prompt: "hi" }) })).json();
     assert.equal(r.text, "hello from custom");
