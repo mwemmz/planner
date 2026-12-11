@@ -17,6 +17,7 @@
 [data-skin=honey]{--bg:#ebe9e4;--s1:#ffffff;--s2:#f3f1ec;--s3:#e4e1da;--ink:#151515;--mute:#6c6a64;--line:#e0ddd5;--acc:#f5c33b;--accInk:#1d1603;--accSoft:rgba(245,195,59,.22);--ok:#2f8f4e;--warn:#c4352a;--navBg:#151515;color-scheme:light}
 [data-skin=mint]{--bg:#e6e8ea;--s1:#ffffff;--s2:#f1f2f4;--s3:#dfe2e5;--ink:#111214;--mute:#62666c;--line:#dadde1;--acc:#bfe6dc;--accInk:#0e2a24;--accSoft:rgba(120,200,180,.22);--ok:#1f8a6c;--warn:#c4352a;--navBg:#111214;color-scheme:light}
 [data-skin=business]{--bg:#f3f4f6;--s1:#ffffff;--s2:#eef0f2;--s3:#e1e4e8;--ink:#191d22;--mute:#4d5761;--line:#d5d9de;--acc:#0f766e;--accInk:#ffffff;--accSoft:rgba(15,118,110,.12);--ok:#0f766e;--warn:#b4231f;--navBg:#191d22;color-scheme:light;--rH:14px;--rC:10px}
+[data-skin=fresh]{--bg:#e9f4ee;--s1:#ffffff;--s2:#f0f6f2;--s3:#dfece5;--ink:#12302a;--mute:#66807a;--line:#e1ece6;--acc:#1f7a55;--accInk:#ffffff;--accSoft:rgba(31,122,85,.12);--ok:#1f9d6b;--warn:#d9822b;--navBg:#ffffff;color-scheme:light;--rH:26px;--rC:24px}
 [data-skin=chill]{--bg:#fffbf2;--s1:#ffffff;--s2:#fff4d6;--s3:#f5ebcf;--ink:#312d45;--mute:#6b6479;--line:#f0e6cc;--acc:#ffd23f;--accInk:#312d45;--accSoft:rgba(179,157,219,.22);--ok:#765d9b;--warn:#c4352a;--navBg:#312d45;color-scheme:light}
 :root{--rH:30px;--rC:22px;--ease:cubic-bezier(.2,.9,.3,1.2)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -272,6 +273,29 @@ table.gt{width:100%;border-collapse:collapse;font-size:15px}.gt th{text-align:le
 .wkc .bc.sel i{outline:2px solid var(--ink);outline-offset:2px}
 .tl{margin-top:12px}.tl h3{font-size:16px;margin:0 0 8px}
 @media(min-width:700px) and (max-width:1023px){main{max-width:880px}}
+
+[data-skin=fresh] body,body[data-x]{background:var(--bg)}
+html[data-skin=fresh] body{background:linear-gradient(160deg,#e3f3ea 0%,#f2f8f4 55%,#e8f1ec 100%) fixed}
+[data-skin=fresh] .card,[data-skin=fresh] .goal,[data-skin=fresh] .tile,[data-skin=fresh] .t,[data-skin=fresh] .sc4,[data-skin=fresh] .ncard{box-shadow:0 8px 28px rgba(18,70,50,.08);border:1px solid #fff}
+[data-skin=fresh] .nav{background:#fff;color:var(--mute);box-shadow:0 10px 30px rgba(18,70,50,.14)}
+[data-skin=fresh] .nav .on{background:linear-gradient(135deg,#2a9468,#17694a)!important;color:#fff!important}
+[data-skin=fresh] .nav .plus{background:linear-gradient(135deg,#f0a04b,#d9822b);color:#fff}
+.hfx{background:linear-gradient(150deg,#1d7c57 0%,#0f4d38 100%);color:#fff;border-radius:var(--rH);padding:22px;margin-bottom:14px;position:relative;overflow:hidden;box-shadow:0 14px 34px rgba(15,77,56,.3)}
+.hfx:before{content:"";position:absolute;right:-60px;top:-70px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.16),transparent 70%)}
+.hfx .lbl{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.75}
+.hfx h2{margin:6px 0 4px;font-size:24px;color:#fff}.hfx p{margin:0 0 16px;opacity:.8;font-size:14px}
+.glass{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:14px 14px 12px;backdrop-filter:blur(6px)}
+.glass .gt{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:12px}
+.stp{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;position:relative}
+.stp>div{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:11px;font-weight:600;line-height:1.2;position:relative;min-width:0}
+.stp>div:before{content:"";position:absolute;top:13px;left:-50%;width:100%;height:2px;background:rgba(255,255,255,.28)}
+.stp>div:first-child:before{display:none}
+.stp i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:800;border:2px solid rgba(255,255,255,.4);position:relative;z-index:1;background:transparent}
+.stp .d i{background:#fff;color:#1f7a55;border-color:#fff}.stp .d:before{background:#fff}
+.stp .c i{background:#f0a04b;border-color:#f0a04b;color:#fff;box-shadow:0 0 0 5px rgba(240,160,75,.28)}
+.stp span{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.hfx .btn{margin-top:14px;border-radius:14px;background:#fff;color:#12302a}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
 @media(min-width:1024px){
  main{max-width:1520px;margin:0 auto;padding:30px 52px 64px 150px}
  .dko{display:block}.stats4.dko{display:grid}.dkn,.nav .dkn{display:flex}.nav .dkl{display:block}
@@ -295,6 +319,18 @@ table.gt{width:100%;border-collapse:collapse;font-size:15px}.gt th{text-align:le
  .top{margin-bottom:22px}
  .week{max-width:760px}
  .dash .week{max-width:none}
+}
+[data-skin=fresh] .btn.dark{background:var(--acc);color:#fff}[data-skin=fresh] .hero .btn.dark{background:#fff;color:#12302a}[data-skin=fresh] .herobtn{background:#f0a04b}
+@media(min-width:1024px){
+ [data-skin=fresh] main{padding-left:306px}
+ [data-skin=fresh] .nav{width:250px;left:16px;right:auto;top:16px;bottom:16px;transform:none;justify-content:flex-start;border-radius:28px;align-items:stretch;padding:24px 16px;border:0;gap:6px}
+ [data-skin=fresh] .nav .brand{width:auto;height:auto;background:none;color:var(--acc);font-size:22px;justify-content:flex-start;padding:0 12px 18px;border-radius:0}
+ [data-skin=fresh] .nav a,[data-skin=fresh] .nav button{flex-direction:row;width:auto;justify-content:flex-start;gap:14px;padding:13px 16px;border-radius:16px;font-size:15px;font-weight:700}
+ [data-skin=fresh] .nav a:hover:not(.on),[data-skin=fresh] .nav button:hover:not(.plus){background:var(--s2);color:var(--ink)}
+ [data-skin=fresh] .nav .plus{flex:none;width:auto;height:auto;border-radius:16px;margin:4px 0;padding:13px 16px;box-shadow:none}
+ [data-skin=fresh] .nav .plus:after{content:"New goal";font-size:15px;font-weight:800}
+ [data-skin=fresh] .nav .plus{justify-content:flex-start;flex-direction:row}
+ [data-skin=fresh] .toast{left:calc(50% + 140px)}
 }
 @media(min-width:1024px) and (max-width:1279px){.stats4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1700px){main{padding-left:170px}.dash{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
@@ -602,7 +638,8 @@ function vToday(){const t=today(),items=[],late=[],week=[];
 /* ---------- figure kit: each theme brings its reference's shapes, not just colours ---------- */
 const KIT={ember:{today:'ring',hero:'notch',list:'rings',goal:'gantt'},volt:{today:'semi',hero:'pill',list:'carousel',goal:'semi'},peach:{today:'tiles',hero:'notch',list:'rings',goal:'route'},
  cocoa:{today:'stack',hero:'ringhero',list:'blocks',goal:'stack'},honey:{today:'grid',hero:'balance',list:'score',goal:'grid'},mint:{today:'bars',hero:'notch',list:'notch',goal:'bars'},
- business:{today:'lines',hero:'plain',list:'table',goal:'gantt'},chill:{today:'ring',hero:'plain',list:'rings',goal:'route'}};
+ business:{today:'lines',hero:'plain',list:'table',goal:'gantt'},chill:{today:'ring',hero:'plain',list:'rings',goal:'route'},
+ fresh:{today:'ring',hero:'stepper',list:'rings',goal:'route'}};
 const kit=()=>KIT[document.documentElement.dataset.skin]||KIT.ember;
 const pct=p=>Math.round(p*100)+'%';
 function semi(p,big,label,mark){return`<div class="semi"><svg viewBox="0 0 200 112" aria-hidden="true"><path d="M16 100A84 84 0 0 1 184 100" pathLength="100" fill="none" stroke="var(--s2)" stroke-width="16" stroke-linecap="round"/><path d="M16 100A84 84 0 0 1 184 100" pathLength="100" fill="none" stroke="var(--acc)" stroke-width="16" stroke-linecap="round" stroke-dasharray="${Math.max(.01,p*100)} 200"/>${mark!=null?`<circle cx="${100-84*Math.cos(Math.PI*mark)}" cy="${100-84*Math.sin(Math.PI*mark)}" r="6" fill="var(--ink)"/>`:''}</svg><div class="sv"><b>${big}</b><span>${label}</span></div></div>`}
@@ -621,6 +658,9 @@ function heroBody(fo,count){if(!fo)return{t:count?'Which one step matters most t
 function focusHTML(fo,count){const k=kit().hero,h=heroBody(fo,count);
  if(k==='notch')return fo?`<div class="herowrap"><div class="hero${h.done?' done':''}"><div class="lbl">Today's focus</div><h2>${h.t}</h2><p>${h.sub}</p><div class="row" style="margin-top:16px">${h.chg}</div></div>${hasK(h.n)?`<button class="herobtn" data-a="edit" data-id="${h.n.id}" aria-label="Open">${IC.arrow}</button>`:`<button class="herobtn${h.done?' ok':''}" data-a="chk2" data-id="${h.n.id}" aria-label="${h.done?'Mark not done':'Mark done'}">${IC.check}</button>`}</div>`
   :`<div class="herowrap"><div class="hero"><div class="lbl">Today's focus</div><h2>${h.t}</h2><p>${h.sub}</p></div><button class="herobtn" data-a="${h.act}" aria-label="Choose focus">${IC.arrow}</button></div>`;
+ if(k==='stepper'){const g=fo?fo[0]:[...goals].sort(byDue)[0];const ms=g?[...(g.kids||[])].sort(byDue).slice(0,6):[];let cur=-1;const st=ms.map((m,i)=>{const d=isDone(m);if(!d&&cur<0)cur=i;return[m,d]});
+  const stp=ms.length?`<div class="glass"><div class="gt"><span>${esc(g.title)}</span><span>${st.filter(x=>x[1]).length}/${ms.length} milestones</span></div><div class="stp">${st.map(([m,d],i)=>`<div class="${d?'d':i===cur?'c':''}"><i>${d?'&#10003;':i+1}</i><span>${esc(m.t)}</span></div>`).join('')}</div></div>`:'';
+  return`<div class="hfx${h.done?' done':''}"><div class="lbl">Today's focus</div><h2>${h.t}</h2><p>${h.sub}</p>${stp}<div class="row">${h.btn.replace('btn dark','btn')}${h.chg?h.chg.replace('class="btn"','class="btn" style="background:rgba(255,255,255,.16);color:#fff"'):''}</div></div>`}
  if(k==='pill')return`<div class="hero hp${h.done?' done':''}"><div class="row" style="justify-content:space-between;align-items:flex-start"><div class="lbl">Today's focus</div><span class="hicon">${IC.spark}</span></div><h2>${h.t}</h2><p>${h.sub}</p><div class="row" style="margin-top:18px">${h.btn.replace('</button>',' '+IC.arrow+'</button>')}${h.chg||''}</div></div>`;
  if(k==='balance')return`<div class="card hb"><div class="hbtop"><div><span>Today's focus</span><b class="${h.done?'struck':''}">${h.t}</b></div><div><span>Done today</span><b class="num">${count?todayCount().dn+'/'+count:'0'}</b></div></div><p class="small mute" style="margin:10px 0 14px">${h.sub}</p><div class="hbbtn">${h.btn.replace('class="btn dark"','class="btn dark"><i class="sq">'+IC.check+'</i><span').replace('</button>','</span></button>')}${h.chg?h.chg.replace('class="btn"','class="btn dark"><i class="sq ghostsq">'+IC.arrow+'</i><span').replace('</button>','</span></button>'):''}</div></div>`;
  if(k==='ringhero'){const q=fo?prog(h.g).p:0;return`<div class="card hr"><div class="row" style="align-items:center;gap:16px">${ring(q,false)}<div style="flex:1"><span class="mute small">Today's focus</span><h2 class="${h.done?'struck':''}" style="margin:4px 0 0;font-size:22px">${h.t}</h2></div></div><p class="small mute" style="margin:10px 0 14px">${h.sub}</p><div class="hrbtn">${h.btn.replace('btn dark','btn pri')}${h.chg||''}</div></div>`}
@@ -833,7 +873,7 @@ function coachHTML(){if(!AI)return'';if(!coach)return`<div class="ai" style="mar
  ${coach.sug.map((s,i)=>{const g=goals.find(x=>x.id===s.goal);return`<div class="sug"><div>${esc(s.text)}<small>${g?dotC(g)+' '+esc(g.title)+' · ':''}${esc(s.why)}</small></div>${s.added?'<span class="pin">Added</span>':`<button class="btn" data-a="sugadd" data-i="${i}">Add to today</button>`}</div>`}).join('')}
  <div class="row" style="margin-top:10px"><button class="btn ghost" data-a="coach">Ask again</button></div></div>`}
 /* ---------- themes, inspired by your own repos ---------- */
-const SKINS=[['ember','Ember','Orange. Ring gauge, notched focus card, timeline chart.'],['volt','Volt','Lime. Half-circle gauge, swipe cards, bottom tab bar.'],['peach','Peach','Peach. Tile grid and route line.'],['cocoa','Cocoa','Cream on brown. Stacked blocks, round days.'],['honey','Honey','Mustard. Stats grid, score cards.'],['mint','Mint','Mint. Weekly bar chart, notched cards.'],['business','Business formal','Slate and teal. Line bars, table, timeline.'],['chill','Chill','Cream and yellow. Soft rings, calm cards.']];
+const SKINS=[['ember','Ember','Orange. Ring gauge, notched focus card, timeline chart.'],['volt','Volt','Lime. Half-circle gauge, swipe cards, bottom tab bar.'],['peach','Peach','Peach. Tile grid and route line.'],['cocoa','Cocoa','Cream on brown. Stacked blocks, round days.'],['honey','Honey','Mustard. Stats grid, score cards.'],['mint','Mint','Mint. Weekly bar chart, notched cards.'],['business','Business formal','Slate and teal. Line bars, table, timeline.'],['chill','Chill','Cream and yellow. Soft rings, calm cards.'],['fresh','Fresh','Pale green. White soft cards, green hero with a milestone stepper, wide side menu.']];
 function skinSheet(){const cur=document.documentElement.dataset.skin||'ember';sheet(`<div class="stack"><div class="grab"></div><h2 style="margin:0">Theme</h2><p class="mute small" style="margin:0">Saved on this device. Each theme keeps its own light or dark look.</p>
  <div class="skins">${SKINS.map(([k,n,d])=>`<button class="skin${k===cur?' on':''}" data-skin="${k}" data-a="skin" data-k="${k}" aria-pressed="${k===cur}"><div class="sb">${n}</div><div class="sp">${d}</div></button>`).join('')}</div>
  <div class="row"><button class="btn pri" data-a="close">Done</button></div></div>`)}
