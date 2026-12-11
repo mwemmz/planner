@@ -202,6 +202,17 @@ html[data-bg=on] #bgfx{display:block}
 .tlnow{position:absolute;left:44px;right:0;height:2px;background:var(--acc);pointer-events:none}.tlnow:before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--acc)}
 .sw{display:flex;align-items:center;gap:12px;font-weight:700;cursor:pointer}.sw-root{all:unset;width:48px;height:28px;border-radius:999px;background:var(--s3);position:relative;cursor:pointer;transition:background .2s;flex:none}
 .sw-root[data-state=checked]{background:var(--acc)}.sw-root:focus-visible{outline:2px solid var(--acc);outline-offset:3px}.sw-thumb{display:block;width:22px;height:22px;border-radius:50%;background:#fff;transform:translateX(3px);transition:transform .2s var(--ease);box-shadow:0 1px 4px rgba(0,0,0,.35)}.sw-thumb[data-state=checked]{transform:translateX(23px)}
+.art{position:absolute;right:12px;bottom:-4px;width:min(200px,32%);pointer-events:none;z-index:0;animation:flt 8s ease-in-out infinite alternate}.art svg{display:block;width:100%;height:auto;filter:drop-shadow(0 12px 18px rgba(0,0,0,.25))}
+.hero>.art,.hero .row>.art{top:6px;bottom:6px;right:84px;width:auto;aspect-ratio:1/1}.hero>.art svg,.hero .row>.art svg{height:100%;width:auto}
+.art.art-top{bottom:auto;top:10px;right:10px;width:min(150px,28%)}
+.hero:has(.art) :is(h2,p),.hfx:has(.art) :is(h2,p){max-width:62%}.hero:has(.art):after{display:none}.hero>*:not(.art):not(:has(>.art)),.hfx>*:not(.art){position:relative;z-index:1}
+.hero.hp:has(.art) .row .art{position:absolute}
+@keyframes flt{from{transform:translateY(0) rotate(-1.5deg)}to{transform:translateY(-8px) rotate(1.5deg)}}
+.ghead{position:relative}.gart{position:absolute;right:0;top:-34px;width:170px;pointer-events:none}.gart svg{display:block;width:100%;filter:drop-shadow(0 12px 18px rgba(0,0,0,.3))}
+@media(min-width:1024px){.ghead>h2,.ghead>p{max-width:calc(100% - 200px)}}
+.emp{display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 0 4px;grid-column:1/-1}.emp .art{position:static;width:110px;animation:none}
+@media(max-width:700px){.hero>.art,.hero .row>.art{display:none}.hero:has(.art) :is(h2,p){max-width:100%}.art.art-top{width:84px;top:8px;right:8px;opacity:.9}.hfx:has(.art) :is(h2,p){max-width:70%}}
+@media(prefers-reduced-motion:reduce){.art{animation:none}}
 .draft ol{list-style:none;margin:0;padding-left:16px;border-left:2px solid var(--line)}.draft>ol{padding-left:0;border:0}.draft li{padding:4px 0}.draft .lv{display:inline}
 /* bottom nav */
 .nav{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navBg);border-radius:999px;padding:7px;display:flex;gap:4px;z-index:8;box-shadow:0 10px 30px rgba(0,0,0,.35)}
@@ -722,7 +733,7 @@ const seg=segHTML('today',[['now','Now'],['week','This week'],['more','Overview'
    <div class="tc-foot"><span class="chip${k==='l'?' behind':''}">${k==='l'?'Carried over':n.focus===t?'Focus':n.due?'Due '+fmtS(n.due):'Today'}</span>${k==='l'?`<button class="btn mini" data-a="pin" data-id="${n.id}">Move to today</button>`:n.focus===t?'':`<button class="btn mini" data-a="focus" data-id="${n.id}">Focus</button>`}</div></div>`};
   const board=`<div class="board dko"><div class="bhead"><h2 style="margin:0">Today's tasks <em class="bn">${all.length}</em></h2><div class="kt"><div><b data-cu="${dn}">${dn}</b><span>Done</span></div><div><b data-cu="${week.length}">${week.length}</b><span>This week</span></div><div class="${over?'warn':''}"><b data-cu="${over}">${over}</b><span>Overdue</span></div></div></div>
    <div class="fps" role="group" aria-label="Filter tasks">${[['all','All'],['focus','Focus'],['late','Carried over']].map(([k,n])=>`<button class="fp${tfilt===k?' on':''}" data-a="tfilt" data-t="${k}" aria-pressed="${tfilt===k}">${n}</button>`).join('')}</div>
-   <div class="tcards">${flt.length?flt.map(card).join(''):'<p class="mute">Nothing here yet. Add a task below, or pick one from This week.</p>'}</div>
+   <div class="tcards">${flt.length?flt.map(card).join(''):`<div class="emp"><div class="art">${ART.stack('acc')}</div><p class="mute">Nothing here yet. Add a task below, or pick one from This week.</p></div>`}</div>
    <form class="qa" id="qa2" data-form="qa"><input name="t" placeholder="Add a task for today" aria-label="Task" required><input type="hidden" name="g" value="${qaGoal}"><button class="ib" aria-label="Add task">${IC.plus}</button></form><div class="chips" role="group" aria-label="Goal for the new task">${goals.map(g=>`<button type="button" class="chip${g.id===qaGoal?' on':''}" data-a="qag" data-id="${g.id}">${dotC(g)} ${esc(g.title)}</button>`).join('')}</div></div>`;
   body=`<div class="dash"><div class="dc1">${focusHTML(fo,items.length)}${board}<div class="mko">${todayList}</div></div><div class="dc2">${items.length?dayTimeline(items):''}<div class="sec"><h2 style="margin-top:${items.length?22:0}px">Your goals</h2></div><div class="gl-wrap">${goalList()}</div></div></div>`}
  void 0;
@@ -747,7 +758,40 @@ function todayFig(s){const{dn,tot,week,over}=s,p=tot?dn/tot:0,k=kit().today;
  return`<div class="stats">${gauge(p,`${dn}/${tot}`,'done today')}<div class="tiles"><div class="tile"><b>${week}</b><span>steps due this week</span></div><div class="tile${over?' warn':''}"><b>${over}</b><span>overdue tasks</span></div></div></div>`}
 function heroBody(fo,count){if(!fo)return{t:count?'Which one step matters most today?':'Pick one step to lock in on.',sub:count?'Tap Focus on it below. Everything else waits until it is done.':'Add a task or pick a step due this week, then make it your focus.',btn:`<button class="btn dark" data-a="${count?'scrolllist':'plus'}">${count?'Choose my focus':'Add a task'}</button>`,act:count?'scrolllist':'plus',done:false};
  const[g,n,p]=fo,dn=isDone(n);return{t:esc(n.t),sub:esc(g.title)+(p.length?' › '+esc(p[p.length-1].t):''),btn:hasK(n)?`<button class="btn dark" data-a="edit" data-id="${n.id}">Open</button>`:`<button class="btn dark" data-a="chk2" data-id="${n.id}">${dn?'Done. Undo':'Mark done'}</button>`,chg:`<button class="btn" data-a="unfocus" data-id="${n.id}">Change focus</button>`,done:dn,g,n}}
-function focusHTML(fo,count){const k=kit().hero,h=heroBody(fo,count);
+/* ---------- illustrations: glossy 3D-style SVG scenes that follow the theme colours ---------- */
+let artN=0;
+const ART=(()=>{
+ const lt=(c,p)=>`color-mix(in srgb,${c} ${100-p}%,#fff)`,dk=(c,p)=>`color-mix(in srgb,${c} ${100-p}%,#000)`;
+ const pal=t=>t==='dark'?{a:'#2b2b33',b:'#0c0c10',h:'rgba(255,255,255,.55)',ring:'rgba(255,255,255,.55)',sat:'#fff'}:{a:lt('var(--acc)',38),b:dk('var(--acc)',48),h:'rgba(255,255,255,.7)',ring:'color-mix(in srgb,var(--acc) 60%,#fff)',sat:lt('var(--acc)',55)};
+ const orb=t=>{const i=++artN,c=pal(t);return`<svg viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="o${i}" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="${c.a}"/><stop offset="1" stop-color="${c.b}"/></radialGradient><radialGradient id="s${i}" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="${c.sat}"/></radialGradient><filter id="b${i}"><feGaussianBlur stdDeviation="5"/></filter></defs>
+  <ellipse cx="100" cy="184" rx="58" ry="9" fill="#000" opacity=".28" filter="url(#b${i})"/>
+  <g transform="rotate(-18 100 104)"><ellipse cx="100" cy="104" rx="92" ry="28" fill="none" stroke="${c.ring}" stroke-width="5" opacity=".4"/></g>
+  <circle cx="100" cy="96" r="58" fill="url(#o${i})"/><ellipse cx="78" cy="68" rx="24" ry="14" fill="${c.h}" opacity=".6" transform="rotate(-28 78 68)"/>
+  <g transform="rotate(-18 100 104)"><path d="M8 104A92 28 0 0 0 192 104" fill="none" stroke="${c.ring}" stroke-width="6" stroke-linecap="round"/></g>
+  <circle cx="162" cy="46" r="13" fill="url(#s${i})"/><circle cx="38" cy="150" r="8" fill="url(#s${i})"/><circle cx="176" cy="132" r="4.5" fill="${c.sat}" opacity=".8"/></svg>`};
+ const cube=(cx,by,h,f)=>{const w=26,d=15,cy=by-d-h;return`<polygon points="${cx-w},${cy} ${cx},${cy+d} ${cx},${by} ${cx-w},${by-d}" fill="${f[1]}"/><polygon points="${cx+w},${cy} ${cx},${cy+d} ${cx},${by} ${cx+w},${by-d}" fill="${f[2]}"/><polygon points="${cx},${cy-d} ${cx+w},${cy} ${cx},${cy+d} ${cx-w},${cy}" fill="${f[0]}"/>`};
+ const stack=t=>{const i=++artN,a=t==='dark'?'#fff':'var(--acc)',f=[lt(a,30),a,dk(a,32)];return`<svg viewBox="0 0 200 200" aria-hidden="true"><defs><filter id="b${i}"><feGaussianBlur stdDeviation="5"/></filter></defs><ellipse cx="102" cy="176" rx="74" ry="11" fill="#000" opacity=".25" filter="url(#b${i})"/>
+  ${cube(140,128,92,f)}${cube(100,146,62,f)}${cube(60,164,34,f)}
+  <g transform="translate(140 22)"><rect x="-1.5" y="-30" width="3" height="42" rx="1.5" fill="${lt(a,60)}"/><path d="M1.5 -30 L30 -21 L1.5 -12Z" fill="var(--ok)"/></g></svg>`};
+ const target=t=>{const i=++artN,c=pal(t);return`<svg viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="d${i}" cx="40%" cy="30%" r="90%"><stop offset="0" stop-color="${c.a}"/><stop offset="1" stop-color="${c.b}"/></radialGradient><filter id="b${i}"><feGaussianBlur stdDeviation="5"/></filter></defs>
+  <ellipse cx="100" cy="176" rx="70" ry="10" fill="#000" opacity=".25" filter="url(#b${i})"/>
+  <ellipse cx="100" cy="132" rx="80" ry="34" fill="${c.b}"/><ellipse cx="100" cy="122" rx="80" ry="34" fill="url(#d${i})"/>
+  <ellipse cx="100" cy="122" rx="58" ry="24" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="5"/><ellipse cx="100" cy="122" rx="36" ry="15" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="5"/><ellipse cx="100" cy="122" rx="13" ry="5.5" fill="#fff"/>
+  <path d="M100 122 L156 38" stroke="${t==='dark'?'#fff':'var(--ink)'}" stroke-width="4" stroke-linecap="round"/><path d="M156 38 l-4 -16 l12 5 z M150 46 l-14 -9 l15 -2 z" fill="var(--warn)"/></svg>`};
+ const peak=t=>{const i=++artN,c=pal(t);return`<svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="m${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.a}"/><stop offset="1" stop-color="${c.b}"/></linearGradient><filter id="b${i}"><feGaussianBlur stdDeviation="5"/></filter></defs>
+  <circle cx="150" cy="52" r="22" fill="${c.sat}" opacity=".85"/>
+  <ellipse cx="100" cy="178" rx="84" ry="9" fill="#000" opacity=".25" filter="url(#b${i})"/>
+  <polygon points="10,170 78,64 146,170" fill="url(#m${i})"/><polygon points="78,64 104,104 90,100 78,112 66,98 56,104" fill="#fff" opacity=".85"/>
+  <polygon points="90,170 138,96 190,170" fill="${c.b}" opacity=".85"/><polygon points="138,96 152,118 140,114 130,122" fill="#fff" opacity=".6"/>
+  <rect x="77" y="38" width="3" height="28" rx="1.5" fill="${t==='dark'?'#fff':'var(--ink)'}"/><path d="M80 38 L102 46 L80 54Z" fill="var(--warn)"/></svg>`};
+ return{orb,stack,target,peak};
+})();
+const artBox=(k,t,cls)=>`<div class="art ${cls||''}" aria-hidden="true">${ART[k](t)}</div>`;
+function focusHTML(fo,count){const k=kit().hero,h=focusBase(fo,count);
+ if(k==='notch'||k==='pill')return h.replace('<div class="lbl">',artBox('orb','dark')+'<div class="lbl">');
+ if(k==='stepper')return h.replace('<div class="lbl">',artBox('orb','acc','art-top')+'<div class="lbl">');
+ return h}
+function focusBase(fo,count){const k=kit().hero,h=heroBody(fo,count);
  if(k==='notch')return fo?`<div class="herowrap"><div class="hero${h.done?' done':''}"><div class="lbl">Today's focus</div><h2>${h.t}</h2><p>${h.sub}</p><div class="row" style="margin-top:16px">${h.chg}</div></div>${hasK(h.n)?`<button class="herobtn" data-a="edit" data-id="${h.n.id}" aria-label="Open">${IC.arrow}</button>`:`<button class="herobtn${h.done?' ok':''}" data-a="chk2" data-id="${h.n.id}" aria-label="${h.done?'Mark not done':'Mark done'}">${IC.check}</button>`}</div>`
   :`<div class="herowrap"><div class="hero"><div class="lbl">Today's focus</div><h2>${h.t}</h2><p>${h.sub}</p></div><button class="herobtn" data-a="${h.act}" aria-label="Choose focus">${IC.arrow}</button></div>`;
  if(k==='stepper'){const g=fo?fo[0]:[...goals].sort(byDue)[0];const ms=g?[...(g.kids||[])].sort(byDue).slice(0,6):[];let cur=-1;const st=ms.map((m,i)=>{const d=isDone(m);if(!d&&cur<0)cur=i;return[m,d]});
@@ -779,7 +823,7 @@ function goalFig(g){const k=kit().goal,pr=prog(g),ms=[...(g.kids||[])].sort(byDu
  if(k==='grid')return`<div class="card"><div class="sec"><b>Statistics</b><span class="mute small">${left(g)}</span></div><div class="sgrid"><div class="dk"><span>Plan done</span><b>${pct(pr.p)}</b><i style="width:${pr.p*100}%"></i></div><div><span>Steps</span><b>${pr.d}/${pr.t}</b></div><div><span>Milestones</span><b>${ms.filter(isDone).length}/${ms.length}</b></div><div><span>Time used</span><b>${pct(expected(g))}</b></div><div><span>Pace</span><b>${pace(g)[1]}</b></div></div></div>`;
  return strip(g)}
 
-function empty(){return`<div class="herowrap"><div class="hero"><div class="lbl">Start here</div><h2>Start with a finish line</h2><p>Add a big goal and its deadline, then work backwards until you reach this week.</p><div class="row" style="margin-top:16px"><button class="btn dark" data-a="newgoal">New goal</button><button class="btn" data-a="examples">Load my two example goals</button></div></div><button class="herobtn" data-a="newgoal" aria-label="New goal">${IC.plus}</button></div><p class="mute small">The examples come from your AI/ML roadmap and faceless brand plan. Their dates are my guesses.</p>`}
+function empty(){return`<div class="herowrap"><div class="hero">${artBox('peak','dark')}<div class="lbl">Start here</div><h2>Start with a finish line</h2><p>Add a big goal and its deadline, then work backwards until you reach this week.</p><div class="row" style="margin-top:16px"><button class="btn dark" data-a="newgoal">New goal</button><button class="btn" data-a="examples">Load my two example goals</button></div></div><button class="herobtn" data-a="newgoal" aria-label="New goal">${IC.plus}</button></div><p class="mute small">The examples come from your AI/ML roadmap and faceless brand plan. Their dates are my guesses.</p>`}
 function ring(p,first){const C=2*Math.PI*31;return`<div class="ring"><svg viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="31" fill="none" stroke="${first?'rgba(0,0,0,.15)':'var(--s2)'}" stroke-width="8"/><circle cx="37" cy="37" r="31" fill="none" stroke="${first?'var(--accInk)':'var(--acc)'}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${Math.max(.001,C*p)} ${C}"/></svg><b>${Math.round(p*100)}%</b></div>`}
 function goalCard(g,i){const pr=prog(g),[pc,pl]=pace(g),nx=nextStep(g),first=i===0;
  return`<a class="goal tap${first?' first':''}" href="#goal-${g.id}">${ring(pr.p,first)}<div style="flex:1"><div class="row" style="gap:8px"><h3 style="flex:1">${esc(g.title)}</h3><span class="chip ${first?'':pc}" style="padding:4px 10px;font-size:12px${first?';background:rgba(0,0,0,.14);color:inherit':''}">${pl}</span></div>
@@ -820,7 +864,7 @@ function vGoal(g){const pr=prog(g),[pc,pl]=pace(g),ms=[...(g.kids||[])].sort(byD
  else if(gtab==='ins')body=`<div class="pair">${journey(g)}${ISL?`<div class="card isl" style="margin-top:14px"><div class="sec"><b>Steps done vs plan</b><span class="mute small">dashed line = where you should be</span></div><div data-island="pace" data-id="${g.id}" style="min-height:190px"></div></div>`:''}</div>${brief}`;
  else body=`<div class="gplan">${aiPanel(g)}${brief}</div>`;
  return`<div class="top"><a class="ib tap" href="#goals" aria-label="All goals">${IC.back}</a><div class="hi"><small>Goal</small><b style="font-size:18px">${fmt(g.deadline)}</b></div><button class="btn" data-a="editgoal" data-id="${g.id}">Edit</button></div>
- <h2 style="margin:0;font-size:clamp(30px,7vw,42px);font-weight:800">${dotC(g)} ${esc(g.title)}</h2><p class="mute" style="margin:8px 0 0">${esc(g.why)}</p>
+ <div class="ghead"><div class="gart dko">${ART.target('acc')}</div><h2 style="margin:0;font-size:clamp(30px,7vw,42px);font-weight:800">${dotC(g)} ${esc(g.title)}</h2><p class="mute" style="margin:8px 0 0">${esc(g.why)}</p></div>
  ${segHTML('goal',T,gtab,'Goal sections')}${body}`}
 
 /* ---------- the Scheme: plans and coaching through the page's built-in AI (no API key) ---------- */
