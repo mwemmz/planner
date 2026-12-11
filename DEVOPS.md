@@ -6,15 +6,18 @@ What runs automatically, and the one-time setup to switch it on.
 
 ```
 change app/index.html  ->  push a branch  ->  open a pull request
-        CI runs: build check, 23 tests, Wrangler bundle check (production and staging)
+        CI runs: build check, tests, Wrangler bundle check (production and staging)
 merge to main
-        Deploy runs: checks -> staging (migrate DB, deploy, smoke test)
-                  -> you approve -> production (backup, migrate DB, deploy, smoke test)
+        Deploy runs: checks -> (staging, only if you switch it on)
+                  -> preflight -> build -> backup -> migrate DB -> deploy -> smoke test
 every 15 minutes (Cloudflare timer)
         Worker checks whether a reminder is due and pushes it to your phone
 every Sunday
         Backup runs: saves your goals as a .sql file (kept 30 days in the run's Artifacts)
 ```
+
+The deploy builds the React parts (`npm run build`) itself, because `public/islands/` is not committed.
+Only the Deploy workflow should deploy. If the Cloudflare dashboard has this repo connected under Workers Builds, disconnect it.
 
 ## Where things live
 
@@ -27,32 +30,39 @@ every Sunday
 | `migrations/` | Database changes. Add a new numbered file; never edit an applied one. |
 | `test/` | Automatic checks. `npm test` |
 | `src/reminders.js` | Reminder timing, the notification text and push sending. |
-| `scripts/` | `build`, `smoke` (post-deploy check), `backup`, `vapid` (notification keys). |
+| `scripts/` | `build`, `preflight` (settings check), `smoke` (post-deploy check), `backup`, `vapid` (notification keys). |
 | `.github/workflows/` | `ci.yml`, `deploy.yml`, `backup.yml`. |
 
-## One-time setup
+## One-time setup (production only: about 10 minutes)
 
-1. **Put the project on GitHub as a private repository.** It must be private, because backups contain your goals.
-2. **Create the staging database and secrets** (a throwaway copy to test on):
+1. **Keep the repository private.** Backups contain your goals.
+2. **Create the database** and paste its id into `wrangler.jsonc` (the `database_id` line):
    ```bash
-   npx wrangler d1 create grand-scheme-staging      # paste the id into wrangler.jsonc under env.staging
-   npm run db:init:staging
-   npx wrangler secret put ANTHROPIC_API_KEY --env staging
-   npm run deploy:staging                            # prints the staging URL
+   npx wrangler d1 create grand-scheme
    ```
-   Staging uses the cheaper `claude-sonnet-5-5` model (set in `wrangler.jsonc`), so test runs cost less.
-3. **Create a Cloudflare API token** for GitHub to deploy with: Cloudflare dashboard, My Profile, API Tokens, Create Token, use the **Edit Cloudflare Workers** template, and add **D1: Edit**. Copy your Account ID from the dashboard's right-hand sidebar.
-4. **In GitHub, Settings, Secrets and variables, Actions:**
-   - Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
-   - Variables: `STAGING_URL`, `PRODUCTION_URL` (the two workers.dev addresses, no trailing slash)
-5. **Settings, Environments:** create `staging` and `production`. On `production`, add yourself under **Required reviewers**, so every release waits for your tap before it touches real data.
-6. Commit and push to `main`. Watch the Actions tab.
+   Then run `npm run preflight`. It says OK or tells you what is still a placeholder.
+3. **Create a Cloudflare API token:** dashboard, My Profile, API Tokens, Create Token, the **Edit Cloudflare Workers** template, and add **D1: Edit**. Copy your Account ID from the dashboard sidebar.
+4. **GitHub, Settings, Secrets and variables, Actions:**
+   - Secrets (required): `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
+   - Secret (optional): `ANTHROPIC_API_KEY`. It is sent to the Worker on every deploy.
+   - Variable (optional): `PRODUCTION_URL`, your address with no trailing slash. If empty, the smoke test uses the address wrangler prints.
+5. Push to `main`, then watch the Actions tab. The first deploy shows a backup warning. That is normal.
+
+### Optional: staging
+A throwaway copy to try changes on. Staging is off until you set the variable `STAGING_ENABLED` to `true`.
+```bash
+npx wrangler d1 create grand-scheme-staging      # paste the id into wrangler.jsonc under env.staging
+npm run db:init:staging
+npx wrangler secret put ANTHROPIC_API_KEY --env staging
+```
+Then add the `staging` environment in GitHub (Settings, Environments). Optionally add `STAGING_URL`. To approve each release by hand, add yourself as a required reviewer on a `production` environment.
 
 ## Everyday commands
 
 ```bash
 npm run build        # regenerate public/index.html after editing app/index.html
-npm test             # 23 checks, takes about a second
+npm test             # runs the checks in test/
+npm run preflight    # are the Cloudflare settings filled in?
 npm run check        # everything CI runs
 npm run dev          # local server at http://localhost:8787 (needs .dev.vars)
 npm run deploy:staging
@@ -67,13 +77,13 @@ See the README, "Daily reminders". Staging has its timer turned off so you don't
 
 ## Rolling back
 
-- **Bad release:** in the Cloudflare dashboard, Workers, grand-scheme, Deployments, pick the previous version and choose **Rollback**. Or `npx wrangler rollback`.
+- **Bad release:** in the Cloudflare dashboard, Workers, planner, Deployments, pick the previous version and choose **Rollback**. Or `npx wrangler rollback`.
 - **Bad data:** restore a backup with `npx wrangler d1 execute grand-scheme --remote --file backups/<file>.sql`. Back up first; this replaces rows with the same ids.
 - The release pipeline takes a backup right before each production deploy (download it from that run's Artifacts).
 
 ## Watching it
 
-Logs and traces are on. Dashboard, Workers, grand-scheme, **Logs**. Each Claude call writes one line with the model and token counts, so you can see what it costs. Add an alert in the dashboard (Notifications) for Worker errors if you want an email when something breaks.
+Logs and traces are on. Dashboard, Workers, planner, **Logs**. Each Claude call writes one line with the model and token counts, so you can see what it costs. Add an alert in the dashboard (Notifications) for Worker errors if you want an email when something breaks.
 
 ## Security checklist
 

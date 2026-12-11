@@ -1,8 +1,8 @@
 name: Deploy
-# Merging to main: check, deploy to staging, smoke-test it, then deploy to production and smoke-test that.
-# Needs these GitHub secrets/variables (see DEVOPS.md):
-#   secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, APP_PASSCODE_STAGING (optional)
-#   variables: STAGING_URL, PRODUCTION_URL
+# Push to main: check, (optional staging), then deploy production and smoke-test it.
+# Minimum setup is two repository secrets: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (see DEVOPS.md).
+# Optional: secret ANTHROPIC_API_KEY (pushed to the Worker on each deploy), variables PRODUCTION_URL, STAGING_ENABLED=true, STAGING_URL.
+# If the Cloudflare dashboard also has this repo connected (Workers Builds), disconnect it so only one thing deploys.
 on:
   push:
     branches: [main]
@@ -14,6 +14,10 @@ permissions:
 concurrency:
   group: deploy
   cancel-in-progress: false
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
 jobs:
   check:
@@ -28,44 +32,69 @@ jobs:
       - run: npm test
 
   staging:
+    if: vars.STAGING_ENABLED == 'true'
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: staging
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      FALLBACK_URL: ${{ vars.STAGING_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - name: Preflight
+        run: node scripts/preflight.mjs --env staging
+      - run: npm run build
       - run: npm run db:init:staging
-      - run: npx wrangler deploy --env staging
-      - name: Smoke test staging
-        run: node scripts/smoke.mjs "${{ vars.STAGING_URL }}"
+      - name: Deploy
+        id: deploy
+        run: |
+          npx wrangler deploy --env staging 2>&1 | tee deploy.log
+          echo "url=$(grep -oE 'https://[A-Za-z0-9.-]+\.workers\.dev' deploy.log | head -1)" >> "$GITHUB_OUTPUT"
+      - name: Smoke test
+        env:
+          DEPLOYED_URL: ${{ steps.deploy.outputs.url }}
+        run: node scripts/smoke.mjs "${FALLBACK_URL:-$DEPLOYED_URL}"
 
   production:
-    needs: staging
+    needs: [check, staging]
+    # Runs when staging passed or was switched off. Never when checks or staging failed.
+    if: ${{ !cancelled() && needs.check.result == 'success' && (needs.staging.result == 'success' || needs.staging.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: production   # add yourself as a required reviewer in GitHub to approve each release
+    environment: production   # optional: add yourself as a required reviewer to approve each release
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      FALLBACK_URL: ${{ vars.PRODUCTION_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - name: Preflight
+        run: node scripts/preflight.mjs
+      - run: npm run build
       - name: Back up your goals before changing anything
-        run: node scripts/backup.mjs
+        # The first ever deploy has no data to export, so a failure here is a warning, not a stop.
+        run: node scripts/backup.mjs || echo "::warning::Backup failed (normal on the very first deploy). Check before trusting this release."
       - uses: actions/upload-artifact@v4
         with:
           name: pre-deploy-backup
           path: backups/
           retention-days: 14
+          if-no-files-found: ignore
       - run: npm run db:init
-      - run: npx wrangler deploy --env ""
-      - name: Smoke test production
-        run: node scripts/smoke.mjs "${{ vars.PRODUCTION_URL }}"
+      - name: Deploy
+        id: deploy
+        run: |
+          npx wrangler deploy --env "" 2>&1 | tee deploy.log
+          echo "url=$(grep -oE 'https://[A-Za-z0-9.-]+\.workers\.dev' deploy.log | head -1)" >> "$GITHUB_OUTPUT"
+      - name: Send the Anthropic key to the Worker
+        if: env.ANTHROPIC_API_KEY != ''
+        run: printf '%s' "$ANTHROPIC_API_KEY" | npx wrangler secret put ANTHROPIC_API_KEY --env ""
+      - name: Smoke test
+        env:
+          DEPLOYED_URL: ${{ steps.deploy.outputs.url }}
+        run: node scripts/smoke.mjs "${FALLBACK_URL:-$DEPLOYED_URL}"

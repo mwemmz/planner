@@ -1,10 +1,16 @@
 // After a deploy: node scripts/smoke.mjs https://your-app.workers.dev
 const base = (process.argv[2] || "").replace(/\/$/, "");
-if (!base) { console.error("usage: node scripts/smoke.mjs <url>"); process.exit(2); }
+if (!base) { console.error("usage: node scripts/smoke.mjs <url>  (no address found: set the PRODUCTION_URL variable in GitHub)"); process.exit(2); }
 const get = async (p) => { const r = await fetch(base + p); return { r, t: await r.text() }; };
 let failed = 0;
 const check = (name, ok) => { console.log((ok ? "PASS " : "FAIL ") + name); if (!ok) failed++; };
-const ping = await get("/api/ping");
+// A fresh deploy can take a few seconds to answer everywhere, so try the first call a few times.
+let ping;
+for (let i = 0; i < 6; i++) {
+  try { ping = await get("/api/ping"); if (ping.r.status === 200) break; } catch {}
+  await new Promise((r) => setTimeout(r, 4000));
+}
+if (!ping) { console.error("FAIL could not reach " + base); process.exit(1); }
 check("api answers", ping.r.status === 200);
 const j = JSON.parse(ping.t || "{}");
 check("database is bound", j.db === true);

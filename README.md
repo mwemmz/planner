@@ -20,7 +20,7 @@ npx wrangler login                       # opens the browser to sign in to Cloud
 npx wrangler d1 create grand-scheme      # copy the database_id it prints into wrangler.jsonc
 npm run db:init                          # creates the table in your D1 database
 npx wrangler secret put ANTHROPIC_API_KEY    # paste your sk-ant-... key when asked
-npm run deploy                           # prints your URL, like https://grand-scheme.<you>.workers.dev
+npm run deploy                           # prints your URL, like https://planner.<you>.workers.dev
 ```
 
 Open the URL on your phone, create your account, then install the app:

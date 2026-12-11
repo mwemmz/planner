@@ -9,6 +9,7 @@
     "build": "vite build && node scripts/build.mjs",
     "build:check": "vite build && node scripts/build.mjs --check",
     "test": "node --test test/*.test.mjs",
+    "preflight": "node scripts/preflight.mjs",
     "check": "npm run build:check && npm test && wrangler deploy --dry-run --env \"\"",
     "dev": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy --env \"\"",
