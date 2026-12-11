@@ -119,7 +119,7 @@ async function ai(request, env, uid) {
     if (err instanceof Anthropic.AuthenticationError) return json({ error: "bad_key", message: "Anthropic rejected the Claude API key. Check it in Settings." }, 502);
     if (err instanceof Anthropic.APIError) {
       console.error(JSON.stringify({ event: "ai_error", status: err.status, message: err.message }));
-      return json({ error: "api_error" }, 502);
+      return json({ error: "api_error", message: `Claude returned an error (status ${err.status}). ${err.status === 404 ? "The model name was not found. Check it in Settings." : err.status === 400 ? "The request was refused, often a wrong model name or no credit on the account." : "Try again in a minute."}` }, 502);
     }
     throw err;
   }
