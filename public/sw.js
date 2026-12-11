@@ -1,5 +1,5 @@
 // Offline support: the app shell is cached; /api is never cached (your data and Claude go live).
-const CACHE = "grand-scheme-v3";
+const CACHE = "grand-scheme-v4";
 const AUTH = "gs-auth"; // holds your login token so a notification can fetch today's message
 const SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 self.addEventListener("install", (e) => {

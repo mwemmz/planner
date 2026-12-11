@@ -87,3 +87,7 @@ Only the Claude path has been tested against the real service. OpenAI and Gemini
 ## Guided planning
 
 Creating a goal starts a short guided flow: the Scheme writes questions for that goal (including which certifications you hold or need), you set the target date and hours a week in the same form, and it then drafts a path back from the date, with certifications as dated milestones.
+
+## Front-end parts (React)
+
+`app/index.html` is still the whole app. The React parts live in `app/islands/` (week planner with drag and drop using dnd-kit, pace chart using Recharts, motion using Motion) and are built by `vite build` into `public/islands/` (not committed; `npm run build` does both steps). The page only loads them on the hosted site, and only the chart or planner code a screen needs.

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="gs-islands" content="">
 <title>Grand Scheme planner</title>
 <meta name="claude:search" content="A long-term goal planner that works backwards from a big goal and a deadline into milestones, monthly focuses, weekly steps and a daily to-do list. There is a single focus step for each day. Each goal shows a route from start to deadline, progress so far and whether you are ahead or behind. The Scheme can research a goal and draft the whole backwards plan, and a coach suggests today's work. Dark charcoal app look with one bright accent, a filled focus card, ring gauges, a week strip and a floating pill menu, with eight switchable themes such as orange, lime, peach, cocoa, mint, business formal and chill. Like a to-do app crossed with a reverse roadmap or OKR tracker.">
 <script>try{document.documentElement.dataset.skin=localStorage.getItem("gs-skin")||"ember"}catch(e){}</script>
@@ -154,6 +155,13 @@ ol.tree ol{margin-left:13px;padding-left:12px;border-left:2px solid var(--line)}
 .sug div{flex:1}.sug small{display:block;color:var(--mute);font-size:13px}
 .think{display:flex;gap:10px;align-items:center}.think i{width:14px;height:14px;border-radius:50%;background:var(--acc);animation:pl 1s infinite alternate}@keyframes pl{to{opacity:.2;transform:scale(.6)}}
 .dedit{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.din{font:inherit;color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:6px 9px;min-width:0;flex:1 1 160px}.din.dd{flex:0 0 140px}.dx{all:unset;cursor:pointer;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-size:20px;color:var(--mute)}.dx:hover{background:var(--s3);color:var(--warn)}.dadd{list-style:none}
+.wk{display:grid;grid-template-columns:repeat(8,minmax(112px,1fr));gap:8px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+.wk-col{background:var(--s2);border:1px dashed transparent;border-radius:16px;padding:8px;min-height:120px;display:flex;flex-direction:column;gap:6px;transition:background .15s,border-color .15s}
+.wk-col.now{box-shadow:inset 0 0 0 2px var(--acc)}.wk-col.over{background:var(--accSoft);border-color:var(--acc)}
+.wk-h{display:flex;justify-content:space-between;align-items:baseline;font-size:13px}.wk-h small{color:var(--mute);font-weight:700}
+.wk-chip{display:flex;gap:7px;align-items:flex-start;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:8px 9px;font-size:13px;line-height:1.25;cursor:grab;touch-action:none;user-select:none;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.wk-chip i{flex:none;width:8px;height:8px;border-radius:50%;margin-top:4px;background:var(--c,var(--acc))}.wk-chip.done{opacity:.55;text-decoration:line-through}.wk-chip.lift{opacity:.35}
+.wk-empty{margin:auto;font-size:12px;color:var(--mute);text-align:center;opacity:.7}
 .draft ol{list-style:none;margin:0;padding-left:16px;border-left:2px solid var(--line)}.draft>ol{padding-left:0;border:0}.draft li{padding:4px 0}.draft .lv{display:inline}
 /* bottom nav */
 .nav{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navBg);border-radius:999px;padding:7px;display:flex;gap:4px;z-index:8;box-shadow:0 10px 30px rgba(0,0,0,.35)}
@@ -555,7 +563,7 @@ let lastKey='',selDay=null,qaGoal=null;
 function render(){const r=route(),key=r.v+(r.id||'');
  $('#nav').innerHTML=`<div class="brand dkn" aria-hidden="true">GS</div><a href="#today" class="tap${r.v==='today'?' on':''}" aria-label="Today">${IC.home}<span>Today</span></a><a href="#goals" class="tap${r.v!=='today'?' on':''}" aria-label="Goals">${IC.goal}<span>Goals</span></a><button class="plus" data-a="plus" aria-label="Add">${IC.plus}</button><button data-a="skins" aria-label="Theme">${IC.brush}<span class="dkl">Theme</span></button><i class="spacer dkn"></i><button class="dkn" data-a="settings" aria-label="Settings">${IC.gear}<span>Settings</span></button>`;
  const m=$('#main');m.innerHTML=(r.v==='today'?vToday():r.v==='goals'?vGoals():vGoal(goals.find(g=>g.id===r.id)))+`<p class="status" id="status">${esc(stText)}</p>`;
- const changed=key!==lastKey;if(changed){m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter');lastKey=key}countUp(changed)}
+ const changed=key!==lastKey;if(changed){m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter');lastKey=key}countUp(changed);if(window.GSI){GSI.scan();if(changed)GSI.enter()}}
 const dotC=g=>`<span class="dot" style="background:${esc(g.color||COLORS[0])}"></span>`;
 function topBar(){const d=new Date(),h=d.getHours(),hi=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
  return`<div class="top"><button class="av" data-a="me" aria-label="About you">${esc((me.name||'You').trim().charAt(0).toUpperCase())}</button><div class="hi"><small>${hi}</small><b>Hi, ${esc(me.name||'there')}</b></div><button class="ib" data-a="skins" aria-label="Theme">${IC.brush}</button><button class="ib" data-a="settings" aria-label="Settings">${IC.gear}</button></div>`}
@@ -625,7 +633,7 @@ function vToday(){const t=today(),items=[],late=[],week=[];
  if(!goals.length)return topBar()+empty();
  let over=0;goals.forEach(g=>walk(g,n=>{if(!hasK(n)&&!n.done&&n.due&&n.due<t)over++}));
  if(!qaGoal||!goals.find(g=>g.id===qaGoal))qaGoal=goals[0].id;
- return`${topBar()}${weekHTML()}${statStrip()}<div class="dash"><div class="dc1">${focusHTML(fo,items.length)}
+ return`${topBar()}${weekHTML()}${islBox('week','',150)}${statStrip()}<div class="dash"><div class="dc1">${focusHTML(fo,items.length)}
  ${todayFig({dn,tot:items.length,week:week.length,over,fo})}
  ${coachHTML()}
  <div class="sec"><h2>Today's list</h2></div>
@@ -720,7 +728,7 @@ function vGoal(g){const pr=prog(g),[pc,pl]=pace(g),ms=[...(g.kids||[])].sort(byD
  <div class="gdash"><div class="ga">${goalFig(g)}${journey(g)}
  ${['gantt','route'].includes(kit().goal)?`<div class="kpis"><div><span>Done</span><b class="big">${Math.round(pr.p*100)}%</b></div><div><span>Steps</span><b class="big">${pr.d}/${pr.t}</b></div><div><span>${left(g)}</span><b class="chip ${pc}" style="font-size:16px;margin-top:6px">${pl}</b></div></div>`:''}
  ${g.brief?`<details class="card" style="margin-top:14px"><summary>The Scheme's research notes</summary><p style="white-space:pre-wrap;margin-top:0">${esc(g.brief)}</p></details>`:''}
- </div><div class="gb2"><div class="card dials">${dial(pr.p,Math.round(pr.p*100)+'%','done',Math.round(pr.p*100))}${dial(expected(g),Math.round(expected(g)*100)+'%','time used',Math.round(expected(g)*100))}</div>${aiPanel(g)}${nextUp(g)}</div><div class="gc">
+ </div><div class="gb2"><div class="card dials">${dial(pr.p,Math.round(pr.p*100)+'%','done',Math.round(pr.p*100))}${dial(expected(g),Math.round(expected(g)*100)+'%','time used',Math.round(expected(g)*100))}</div>${ISL?`<div class="card isl" style="margin-top:14px"><div class="sec"><b>Steps done vs plan</b><span class="mute small">dashed line = where you should be</span></div><div data-island="pace" data-id="${g.id}" style="min-height:190px"></div></div>`:''}${aiPanel(g)}${nextUp(g)}</div><div class="gc">
  <h2>Breakdown</h2><ol class="tree">${ms.map((m,i)=>nodeHTML(m,1,g,i+1)).join('')}</ol>
  <form class="back" id="back" data-id="${g.id}"><b>Work backwards</b><p style="margin:4px 0 10px">${first?`What has to be true before <b>${esc(first.t)}</b>${first.due?' ('+fmt(first.due)+')':''}?`:`Picture the day you reach <b>${esc(g.title)}</b>. What must already be true just before it?`}</p>
  <div class="f"><input name="t" placeholder="Something that must be done or true" aria-label="Milestone" required><input type="date" name="due" value="${def<today()?today():def}" aria-label="Due date"><button class="btn pri">Add milestone</button></div>
@@ -732,6 +740,18 @@ try{const c=JSON.parse(localStorage.getItem('gs-coach')||'null');if(c&&c.day===t
 function parseJ(t){t=String(t||'').replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw{code:'bad_json'};return JSON.parse(t.slice(a,b+1))}
 function cloudAI(){const f=async(prompt,o={})=>{const r=await api('ai',{method:'POST',body:JSON.stringify({prompt:typeof prompt==='string'?prompt:prompt.map(m=>m.content).join('\n\n'),effort:o.modelTier==='complex'?'high':'medium'}),signal:o.signal});return{text:r.text,truncated:r.truncated}};
  f.json=async(prompt,o={})=>{if(o.onText)o.onText({text:'',delta:''});return parseJ((await f(prompt,o)).text)};return f}
+/* ---------- React islands (hosted site only): week planner with drag and drop, pace chart, motion ---------- */
+const ISL=HOSTED&&!!document.querySelector('meta[name=gs-islands][content^="/"]');
+const islBox=(name,id,h)=>ISL?`<div class="card isl isl-${name}" style="margin-top:14px"><div data-island="${name}"${id?` data-id="${id}"`:''} style="min-height:${h}px"></div></div>`:'';
+window.GSAPI={
+ week(){const t=today(),b=pd(t);b.setDate(b.getDate()-(b.getDay()+6)%7);const dates=[];for(let i=0;i<7;i++){const d=new Date(b);d.setDate(b.getDate()+i);dates.push(ds(d))}
+  const days=dates.map(d=>({date:d,label:WD[pd(d).getDay()].slice(0,3),num:String(pd(d).getDate()),now:d===t,items:[]})),pool=[],first=dates[0],last=dates[6];
+  goals.forEach(g=>walk(g,(n,path)=>{if(hasK(n))return;const due=n.due||[...path].reverse().map(x=>x.due).find(Boolean)||'',it={id:n.id,t:n.t,done:!!n.done,color:g.color||COLORS[0],day:n.day||null};
+   if(n.day&&n.day>=first&&n.day<=last){days[dates.indexOf(n.day)].items.push(it)}else if(!n.day&&due>=first&&due<=last&&!n.done)pool.push(it)}));
+  return{days,pool}},
+ setDay(id,day){const f=find(id);if(!f)return;if(day){f.n.day=day}else{delete f.n.day;delete f.n.focus}save(f.g);render()},
+ pace(id){const g=goals.find(x=>x.id===id);if(!g)return null;const l=(g.kids||[]).flatMap(leaves),dn=l.filter(x=>x.done);return{start:g.created,end:g.deadline,today:today(),total:l.length,done:dn.length,doneDates:dn.filter(x=>x.doneAt).map(x=>x.doneAt)}}};
+if(ISL){const u=document.querySelector('meta[name=gs-islands]').content;import(u).then(()=>{if(window.GSI){GSI.scan();GSI.enter()}}).catch(()=>{})}
 async function aiInit(){if(!inClaude()){if(HOSTED&&tok){AI=cloudAI();soft()}return}try{AI=await claude.use('sample')}catch(e){AI=null}if(AI)soft()}
 const WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const gctx=g=>g&&g.context?`\nWhat the person told us about THIS goal (use it, do not ask again):\n${g.context}`:'';
@@ -883,7 +903,7 @@ function skinSheet(){const cur=document.documentElement.dataset.skin||'ember';sh
  <div class="row"><button class="btn pri" data-a="close">Done</button></div></div>`)}
 /* ---------- sheets ---------- */
 function shut(){$('#ov').classList.remove('on');if(((draft&&draft.busy)||(gd&&gd.busy)||(iv&&iv.busy))&&aiCtl){aiCtl.abort();draft=null;gd=null;iv=null}}
-function sheet(h){if(!h.includes('class="grab"'))h='<div class="grab"></div>'+h;$('#sh').innerHTML=h;$('#ov').classList.add('on');const f=$('#sh input,#sh textarea');if(f)f.focus()}
+function sheet(h){if(!h.includes('class="grab"'))h='<div class="grab"></div>'+h;$('#sh').innerHTML=h;$('#ov').classList.add('on');const f=$('#sh input,#sh textarea');if(f)f.focus();if(window.GSI)GSI.pop($('#sh'))}
 function goalSheet(g){const c=g?g.color:COLORS[goals.length%COLORS.length];
  sheet(`<form id="gf" class="stack" data-id="${g?g.id:''}"><h2 style="margin:0">${g?'Edit goal':'New goal'}</h2>
  <div><label for="g-t">The big goal</label><input id="g-t" name="title" value="${esc(g?g.title:'')}" required></div>

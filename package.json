@@ -2,10 +2,12 @@
   "name": "grand-scheme",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "build:check": "node scripts/build.mjs --check",
+    "build": "vite build && node scripts/build.mjs",
+    "build:check": "vite build && node scripts/build.mjs --check",
     "test": "node --test test/*.test.mjs",
     "check": "npm run build:check && npm test && wrangler deploy --dry-run --env \"\"",
     "dev": "npm run build && wrangler dev",
@@ -18,9 +20,16 @@
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.18.0"
+    "@anthropic-ai/sdk": "1.18.0",
+    "@dnd-kit/core": "6.3.1",
+    "motion": "15.0.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "recharts": "3.11.3"
   },
   "devDependencies": {
+    "@vitejs/plugin-react": "6.3.1",
+    "vite": "8.4.2",
     "wrangler": "4.172.1"
   }
 }
