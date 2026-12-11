@@ -3,7 +3,7 @@ import { animate, stagger } from "motion";
 import Sortable from "sortablejs";
 
 // The main app draws its screens as plain HTML. Wherever it leaves <div data-island="name">, React takes over that box.
-const parts = { week: () => import("./WeekPlanner.jsx"), pace: () => import("./PaceChart.jsx") };
+const parts = { week: () => import("./WeekPlanner.jsx"), pace: () => import("./PaceChart.jsx"), tabs: () => import("./Tabs.jsx"), switch: () => import("./Switch.jsx") };
 const roots = new Map();
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -31,7 +31,8 @@ async function scan() {
     const Part = mod.default;
     const r = createRoot(el);
     roots.set(el, r);
-    r.render(<Part api={window.GSAPI} id={el.dataset.id || ""} />);
+    const props = el.dataset.props ? JSON.parse(el.dataset.props) : {};
+    r.render(<Part api={window.GSAPI} id={el.dataset.id || ""} {...props} />);
   }
 }
 
@@ -39,6 +40,14 @@ async function scan() {
 function enter() {
   if (calm()) return;
   const els = [...document.querySelectorAll("#main > .card, #main .dash .card, #main .gdash .card, #main .goal, #main .item, #main .stats4 > *, #main .week, #main .hero, #main .hfx")].slice(0, 24);
+  // The big sentence on the focus card appears word by word.
+  const h = document.querySelector("#main .hero h2, #main .hfx h2");
+  if (h && !h.children.length && h.textContent.trim()) {
+    const words = h.textContent.trim().split(/\s+/);
+    h.setAttribute("aria-label", words.join(" "));
+    h.innerHTML = words.map((w) => `<span aria-hidden="true" style="display:inline-block;white-space:pre">${w.replace(/</g, "&lt;")} </span>`).join("");
+    animate(h.children, { opacity: [0, 1], transform: ["translateY(10px)", "translateY(0)"], filter: ["blur(6px)", "blur(0px)"] }, { duration: 0.5, delay: stagger(0.06, { startDelay: 0.15 }), ease: [0.2, 0.8, 0.2, 1] });
+  }
   if (els.length) animate(els, { opacity: [0, 1], transform: ["translateY(14px) scale(.985)", "translateY(0) scale(1)"] }, { duration: 0.45, delay: stagger(0.045), ease: [0.2, 0.8, 0.2, 1] });
 }
 
