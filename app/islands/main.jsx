@@ -1,12 +1,26 @@
 import { createRoot } from "react-dom/client";
 import { animate, stagger } from "motion";
+import Sortable from "sortablejs";
 
 // The main app draws its screens as plain HTML. Wherever it leaves <div data-island="name">, React takes over that box.
 const parts = { week: () => import("./WeekPlanner.jsx"), pace: () => import("./PaceChart.jsx") };
 const roots = new Map();
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// Steps in the breakdown can be dragged by their handle to a new place in the same list.
+function sortables() {
+  for (const ol of document.querySelectorAll("ol[data-par]")) {
+    if (ol._sort) continue;
+    ol._sort = Sortable.create(ol, {
+      handle: ".dh", draggable: "li[data-id]", animation: calm() ? 0 : 170, ghostClass: "sort-ghost", dragClass: "sort-drag",
+      forceFallback: false, delay: 0, touchStartThreshold: 4,
+      onEnd: () => window.GSAPI.reorder(ol.dataset.par, [...ol.children].filter((li) => li.dataset && li.dataset.id).map((li) => li.dataset.id)),
+    });
+  }
+}
+
 async function scan() {
+  sortables();
   for (const [el, r] of roots) if (!el.isConnected) { r.unmount(); roots.delete(el); }
   for (const el of document.querySelectorAll("[data-island]")) {
     if (roots.has(el)) continue;
